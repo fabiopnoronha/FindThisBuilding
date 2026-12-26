@@ -1,0 +1,30 @@
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:3000:3000"
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - research:/app/backend/storage
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    init: true
+  db:
+    image: postgis/postgis:16-3.5
+    profiles: [postgres]
+    environment:
+      POSTGRES_DB: buildings
+      POSTGRES_USER: research
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U research -d buildings"]
+      interval: 5s
+      retries: 12
+    volumes:
+      - postgres:/var/lib/postgresql/data
+volumes:
+  research:
+  postgres:
