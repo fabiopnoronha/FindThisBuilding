@@ -138,6 +138,8 @@ class Research:
             self.save()
 
     def attach(self, blob):
+        if len(self.s["_files"]) >= 30:
+            raise ValueError("Limite de arquivos atingido.")
         kind = media.signature(blob)
         key = media.save(self.folder, blob, "bin")
         if not any(f["key"] == key for f in self.s["_files"]):
@@ -196,7 +198,7 @@ class Research:
             clues.append(clue("visual", "Detalhes da imagem", source="visual"))
         radius = self.s["radius"]
         for c in clues:
-            if c["field"] == "distance" and c["value"].isdigit():
+            if c["field"] == "distance" and re.fullmatch(r"[0-9]{1,5}", c["value"]):
                 radius = min(25000, max(radius, int(c["value"]) + 100))
         self.s["candidates"] = rank(
             self.pool, clues, self.s["rejected"], radius, self.lim.candidates
@@ -342,7 +344,11 @@ class Research:
                 self.stage("Analisando imagens")
                 for doc in self.s["documents"].values():
                     links = doc["images"] + doc["videos"]
-                    count = 30 if doc["platform"] == "Instagram" else self.lim.frames
+                    links = [link for link in links if link not in self.cache]
+                    count = min(
+                        30 - len(self.s["_files"]),
+                        30 if doc["platform"] == "Instagram" else self.lim.frames,
+                    )
                     if len(links) > count:
                         self.s["warnings"].append(
                             "Limite de mídia atingido. Envie outras imagens como anexos."
@@ -350,6 +356,9 @@ class Research:
                     await asyncio.gather(
                         *(self.linked_media(url) for url in links[:count])
                     )
+                if self.s["_files"] and self.s["clues"]:
+                    self.rerank()
+                    self.save()
                 items.extend(await self.process_files())
                 self.s["clues"] = combine(items, self.s["corrections"])
                 self.stage("Identificando localização")

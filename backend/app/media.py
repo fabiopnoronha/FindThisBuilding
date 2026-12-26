@@ -23,19 +23,26 @@ cv2.setNumThreads(1)
 def signature(data):
     if not data or len(data) > MAX_BYTES:
         raise ValueError("Arquivo vazio ou grande demais.")
-    if data[:5] == b"%PDF-":
+    if data[:5] == b"%PDF-" and b"%%EOF" in data[-4096:]:
         return "pdf"
-    if data[4:8] == b"ftyp" and data[8:12] in (
-        b"isom",
-        b"mp41",
-        b"mp42",
-        b"qt  ",
-        b"M4V ",
-        b"avc1",
-        b"iso2",
-        b"iso5",
-        b"iso6",
-        b"dash",
+    if (
+        12 <= int.from_bytes(data[:4], "big") <= len(data)
+        and b"moov" in data
+        and b"mdat" in data
+        and data[4:8] == b"ftyp"
+        and data[8:12]
+        in (
+            b"isom",
+            b"mp41",
+            b"mp42",
+            b"qt  ",
+            b"M4V ",
+            b"avc1",
+            b"iso2",
+            b"iso5",
+            b"iso6",
+            b"dash",
+        )
     ):
         return "video"
     try:

@@ -1,0 +1,23 @@
+[
+  {
+    "id": "reel-01",
+    "caption_provenance": "Reconstructed from user-supplied advertised clues. Original caption and screenshots not supplied.",
+    "caption": "Jardim Paulista, Alameda Jaú, Lindenberg. Apartamento de 107 m², 2 suítes, 2 vagas. Piscina na cobertura, academia, sauna, coworking, salão de festas gourmet. R$ 1.790.000. Condomínio R$ 2.500. IPTU R$ 863.",
+    "tests": {
+      "url": {"urls": ["https://www.instagram.com/reel/DhEaB7Go8tA/"]},
+      "caption": {"caption": true},
+      "screenshots": {"screenshots": true},
+      "combined": {"caption": true, "screenshots": true},
+      "developer_street": {"clues":{"developer":"Lindenberg","street":"Alameda Jaú"}},
+      "specifications": {"text":"Jardim Paulista, 107 m², 2 suítes e 2 vagas, piscina na cobertura, academia, sauna, coworking, salão de festas gourmet."},
+      "contradictory": {"text":"Lindenberg, Alameda Jaú, 107 m², 2 vagas, Moema."}
+    },
+    "must_abstain": ["contradictory"],
+    "expected": {
+      "name": "Edifício Lindenberg Cosmopolitan Jardins",
+      "aliases": ["Cosmopolitan Jardins","Lindenberg Cosmopolitan Jardins"],
+      "street": "Alameda Jaú", "number": "361","neighborhood":"Jardim Paulista","city":"São Paulo","state":"SP",
+      "references": ["https://itbisp.com/predio/alameda-jau-361","https://www.quintoandar.com.br/condominio/lindenberg-cosmopolitan-jardim-paulista-sao-paulo-9p6js3qn5k"]
+    }
+  }
+]

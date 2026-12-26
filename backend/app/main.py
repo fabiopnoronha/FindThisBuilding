@@ -150,7 +150,13 @@ async def boundary(request: Request, call_next):
             origin = request.headers.get("origin")
             if origin and origin != (ORIGIN or str(request.base_url).rstrip("/")):
                 return JSONResponse({"detail": "Origem inválida."}, 403)
-            if int(request.headers.get("content-length", 0)) > MAX_BYTES + 65536:
+            length = request.headers.get(
+                "content-length", "0" if request.method == "DELETE" else ""
+            )
+            if not length.isdigit() or len(length) > 12:
+                return JSONResponse({"detail": "Informe o tamanho da requisição."}, 411)
+            maximum = MAX_BYTES + 65536 if path.endswith("/evidence") else 512000
+            if int(length) > maximum:
                 return JSONResponse({"detail": "Arquivo muito grande."}, 413)
             bucket = rates[request.client.host if request.client else "local"]
             while bucket and bucket[0] < time.monotonic() - 60:
@@ -169,7 +175,7 @@ async def boundary(request: Request, call_next):
         if (
             TOKEN
             and path not in (API + "/health", API + "/session")
-            and not secrets.compare_digest(sid, digest(TOKEN))
+            and not secrets.compare_digest(sid.encode(), digest(TOKEN).encode())
         ):
             return JSONResponse({"detail": "Informe sua chave de acesso."}, 401)
         if not re.fullmatch("[0-9a-f]{64}", sid):
@@ -222,7 +228,7 @@ def public(state):
     return {k: v for k, v in state.items() if not k.startswith("_")}
 
 
-def load(id: str, request: Request):
+async def load(id: str, request: Request):
     with Session() as db:
         row = db.get(Case, id)
         if row is None or row.owner != request.state.owner:
@@ -230,8 +236,8 @@ def load(id: str, request: Request):
         return row.payload
 
 
-def editable(id: str, request: Request):
-    s = load(id, request)
+async def editable(id: str, request: Request):
+    s = await load(id, request)
     if id in queue.jobs:
         raise HTTPException(409, "Pesquisa em andamento.")
     return s
@@ -369,10 +375,17 @@ async def export(s=Depends(load)):
 
 
 @app.post(P + "/{id}/evidence", status_code=202)
-async def evidence(file: UploadFile = File(), defer: bool = False, s=Depends(editable)):
+async def evidence(
+    id: str,
+    request: Request,
+    file: UploadFile = File(),
+    defer: bool = False,
+    s=Depends(editable),
+):
+    blob = await file.read(MAX_BYTES + 1)
+    s = await editable(id, request)
     if len(s["_files"]) >= 30:
         raise HTTPException(422, "Limite de arquivos atingido.")
-    blob = await file.read(MAX_BYTES + 1)
     try:
         Research(s, put).attach(blob)
     except ValueError as e:

@@ -105,6 +105,10 @@ def compare(c, b, anchors, radius):
                 return "partial", f"Referência cadastral: {alias}"
         if k == "name" and any(fold(opt) == query for opt in options):
             return "match", b["name"]
+    if k in ("architecture", "amenities") and "sem " + query in fold(
+        str(actual or "") + " " + b.get("absent", "")
+    ):
+        return "contradiction", b.get("absent") or actual
     if actual is None or actual == "":
         return "unknown", None
     if k in ("year", "area", "floors", "parking", "bedrooms", "suites"):
@@ -124,8 +128,6 @@ def compare(c, b, anchors, radius):
     if k in ("architecture", "amenities"):
         if query in fold(actual):
             return "match", actual
-        if "sem " + query in fold(b.get("absent", "")):
-            return "contradiction", actual
         return (
             "partial" if token_set_ratio(query, fold(actual)) > 85 else "unknown"
         ), actual
@@ -193,6 +195,16 @@ def assess(b, clues, anchors, radius):
         or positives & {"visual", "name", "reference", "developer", "builder"}
     ):
         return
+    if geographic == {"neighborhood"} and not positives & {
+        "name",
+        "developer",
+        "builder",
+        "architect",
+        "visual",
+        "reference",
+        "area",
+    }:
+        return
     if negatives & {"city"}:
         return
     if "street" in negatives and not positives & {"name", "reference", "visual"}:
@@ -242,10 +254,33 @@ def assess(b, clues, anchors, radius):
         direct
         and not negatives
         and b.get("municipal")
-        and ("name" in exact or {"street", "number"} <= exact)
+        and "name" in exact
+        and {"street", "number"} <= exact
     )
     if not verified:
         score = min(score, 79)
+    if not strong and not positives & {
+        "name",
+        "reference",
+        "developer",
+        "visual",
+        "area",
+        "landmark",
+        "school",
+        "metro",
+        "location",
+        "postal_code",
+        "architect",
+        "builder",
+        "year",
+        "floors",
+        "parking",
+        "amenities",
+        "architecture",
+        "hospital",
+        "intersection",
+    }:
+        return
     return dict(
         confidence_score=score,
         evidence_coverage=coverage,

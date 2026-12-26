@@ -79,7 +79,7 @@ def cep(s):
 
 def money(text):
     m = re.search(r"([\d.]+(?:,\d+)?)\s*(milh[oõ]es|milh[aã]o|mil|mi|k)?", text, re.I)
-    if not m:
+    if not m or not m[1].strip(".") or len(m[1]) > 24:
         return text
     n = float(m[1].replace(".", "").replace(",", "."))
     return str(
@@ -207,7 +207,9 @@ def extract(text, source="text"):
 def combine(items, corrections):
     seen = set()
     out = []
-    for c in [clue(k, v) for k, v in corrections.items() if v] + list(items):
+    manual = [clue(k, v) for k, v in corrections.items() if v]
+    extra = extract(corrections.get("notes") or "", "notes")
+    for c in manual + extra + list(items):
         k = c["field"]
         signature = (
             k,
@@ -217,6 +219,8 @@ def combine(items, corrections):
             continue
         seen.add(signature)
         out.append(c)
+        if len(out) >= 80:
+            break
     return out
 
 

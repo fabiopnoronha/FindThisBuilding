@@ -45,9 +45,10 @@ def normalize(url):
     ):
         raise ValueError("Use um link público HTTP ou HTTPS.")
     try:
-        ipaddress.ip_address(host)
-    except ValueError:
-        pass
+        socket.inet_aton(host)
+    except OSError:
+        if host.rsplit(".", 1)[-1].isdigit():
+            raise ValueError("URL inválida.")
     else:
         public(host)
     if host in ("m.instagram.com", "www.instagram.com", "instagram.com"):
@@ -173,6 +174,11 @@ async def bounded(r, limit):
 
 
 def parse_page(url, html):
+    if isinstance(html, bytes):
+        try:
+            html = html.decode("utf8")
+        except UnicodeDecodeError:
+            pass
     soup = BeautifulSoup(html, "html.parser")
     meta = {
         m.get("property", m.get("name")): m.get("content", "")[:12000]
@@ -257,10 +263,12 @@ def parse_page(url, html):
         tag.decompose()
     body = (soup.find("main") or soup).get_text(" ", strip=True)
     if re.search(
-        r"captcha|access denied|just a moment|login • instagram|login • instagram|entrar • instagram",
+        r"captcha|access denied|just a moment|login • instagram|checkpoint|entrar • instagram",
         title,
         re.I,
     ):
+        raise ValueError("Conteúdo restrito.")
+    if platform(url) == "Instagram" and not caption and not details and not videos:
         raise ValueError("Conteúdo restrito.")
     text = "\n".join(dict.fromkeys([title, caption, *details, body]))[:48000]
     return dict(
