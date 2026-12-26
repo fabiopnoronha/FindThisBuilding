@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import delete, select
 
+from . import library
 from .clues import FIELDS, cep
 from .config import DATA, MAX_BYTES, ORIGIN, ROOT, STORE, TOKEN, TTL, Mode
 from .db import Base, Building, Case, Session, engine
@@ -129,6 +130,7 @@ async def lifespan(app):
                     "status": "failed",
                     "stage": "Pesquisa interrompida",
                 }
+    library.index_photos()
     loop = asyncio.create_task(purge())
     yield
     tasks = [loop, *queue.jobs.values()]
@@ -182,7 +184,12 @@ async def boundary(request: Request, call_next):
             sid = secrets.token_hex(32)
         request.state.owner = digest(sid)
         result = await call_next(request)
-        if not auth and not TOKEN and sid != request.cookies.get("ftb"):
+        if (
+            not auth
+            and not TOKEN
+            and sid != request.cookies.get("ftb")
+            and path != API + "/fields"
+        ):
             cookie(result, sid)
         result.headers["Cache-Control"] = "no-store"
         return result
@@ -251,9 +258,14 @@ def update(s, body):
     if len(s["urls"]) > 20 or len(s["text"]) > 80000:
         raise HTTPException(422, "Limite de evidências atingido.")
     s["corrections"].update(body.clues)
+    if len(s["messages"]) > 60:
+        raise HTTPException(422, "Limite de mensagens atingido.")
     if body.mode:
         s["mode"] = body.mode
     if body.radius:
+        s["radius_explicit"] = (
+            s.get("radius_explicit", False) or s["radius"] != body.radius
+        )
         s["radius"] = body.radius
 
 
@@ -447,10 +459,21 @@ async def confirm(body: Decision, s=Depends(editable)):
     return public(s)
 
 
+@app.get(API + "/buildings/{id}/photo/{index}")
+async def reference_photo(id: str, index: int):
+    refs = INDEX.get(id, {}).get("references", [])
+    if not 0 <= index < len(refs):
+        raise HTTPException(404)
+    path = library.REFERENCES / refs[index]["file"]
+    if not path.is_file():
+        raise HTTPException(404)
+    return FileResponse(path, media_type="image/jpeg")
+
+
 @app.get(API + "/buildings/{id}")
 async def building(id: str, request: Request):
     if id in INDEX:
-        return INDEX[id]
+        return {k: v for k, v in INDEX[id].items() if k != "references"}
     with Session() as db:
         for r in db.scalars(select(Case).where(Case.owner == request.state.owner)):
             for b in r.payload["_found"]:

@@ -55,6 +55,7 @@ export interface Candidate {
   google_maps_url: string;
   street_view_url?: string;
   photo?: string;
+  image_credit?: string;
 }
 export interface Investigation {
   messages: string[];

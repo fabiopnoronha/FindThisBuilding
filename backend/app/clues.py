@@ -207,7 +207,16 @@ def extract(text, source="text"):
 def combine(items, corrections):
     seen = set()
     out = []
-    manual = [clue(k, v) for k, v in corrections.items() if v]
+    manual = []
+    for k, v in corrections.items():
+        if not v:
+            continue
+        parts = (
+            v.split(";")
+            if k in LANDMARKS | {"architecture", "amenities"} and k != "location"
+            else [v]
+        )
+        manual.extend(clue(k, part) for part in parts if part.strip())
     extra = extract(corrections.get("notes") or "", "notes")
     for c in manual + extra + list(items):
         k = c["field"]

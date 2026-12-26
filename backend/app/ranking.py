@@ -71,6 +71,24 @@ def merge(extra):
     return pool
 
 
+def concepts(value):
+    text = fold(value)
+    for phrase, term in (
+        ("piscina no rooftop", "piscina na cobertura"),
+        ("piscina rooftop", "piscina na cobertura"),
+        ("piscina no terraco", "piscina na cobertura"),
+        ("fitness", "academia"),
+        ("sala de ginastica", "academia"),
+        ("sacada", "varanda"),
+        ("pastilhas ceramicas", "pastilhas"),
+        ("tijolo a vista", "tijolo aparente"),
+        ("espaco de trabalho compartilhado", "coworking"),
+        ("pavimentos", "andares"),
+    ):
+        text = text.replace(phrase, term)
+    return text
+
+
 def compare(c, b, anchors, radius):
     k = c["field"]
     query = fold(c["value"])
@@ -109,6 +127,16 @@ def compare(c, b, anchors, radius):
         str(actual or "") + " " + b.get("absent", "")
     ):
         return "contradiction", b.get("absent") or actual
+    if k == "area" and b.get("area_min") and b.get("area_max"):
+        try:
+            v = float(c["value"].replace(",", "."))
+        except ValueError:
+            return "unknown", None
+        within = b["area_min"] <= v <= b["area_max"]
+        return (
+            "match" if within else "contradiction",
+            f"{b['area_min']}–{b['area_max']} m²",
+        )
     if actual is None or actual == "":
         return "unknown", None
     if k in ("year", "area", "floors", "parking", "bedrooms", "suites"):
@@ -126,7 +154,7 @@ def compare(c, b, anchors, radius):
             else "contradiction"
         ), actual
     if k in ("architecture", "amenities"):
-        if query in fold(actual):
+        if concepts(query) in concepts(actual):
             return "match", actual
         return (
             "partial" if token_set_ratio(query, fold(actual)) > 85 else "unknown"
@@ -250,11 +278,17 @@ def assess(b, clues, anchors, radius):
         score = max(0, min(55, score - 15 * len(negatives)))
     if not score:
         return
+    indexed = INDEX.get(b.get("id"), b)
+    trusted_name = any(
+        c["field"] == "name" and fold(c["value"]) == fold(indexed["name"])
+        for c in clues
+    )
     verified = (
         direct
         and not negatives
-        and b.get("municipal")
+        and (b.get("municipal") or b.get("reviewed"))
         and "name" in exact
+        and trusted_name
         and {"street", "number"} <= exact
     )
     if not verified:
@@ -314,6 +348,7 @@ def report(b, metrics):
         if lat is not None and lon is not None
         else None,
         photo=b.get("photo"),
+        image_credit=b.get("image_credit"),
         **metrics,
     )
 

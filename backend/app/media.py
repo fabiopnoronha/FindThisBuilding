@@ -99,8 +99,14 @@ def difference(a, b):
 
 def compare(a, b):
     da, db = descriptor(a), descriptor(b)
-    if difference(da, db) <= 3:
-        return 0.98
+    if (
+        difference(da, db) <= 3
+        and np.linalg.norm(np.array(da["embedding"]) - db["embedding"]) < 0.55
+    ):
+        # Uniform walls and sky collapse to the same perceptual hash.
+        if np.std(cv2.imdecode(np.frombuffer(a, np.uint8), 0)) > 10:
+            return 0.98
+        return 0
     orb = cv2.ORB_create(nfeatures=900)
 
     def features(blob):

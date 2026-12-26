@@ -267,7 +267,24 @@ def queries(clues, caption, targets):
     city = fields.get("city", "São Paulo")
     for b in targets[:2]:
         a = b["address"]
-        yield f'"{b["building_name"]}" "{a["street"]}" {a["number"]} condomínio {city}'
+        base = f'"{b["building_name"]}" "{a["street"]}" {a["number"]}'
+        yield f"{base} condomínio {city}"
+        missing = [
+            e["value"]
+            for e in b.get("evidence", [])
+            if e["status"] == "unknown"
+            and e["field"]
+            in (
+                "amenities",
+                "architecture",
+                "developer",
+                "builder",
+                "architect",
+                "year",
+            )
+        ]
+        if missing:
+            yield f"{base} {' '.join(missing[:2])} {city}"[:320]
     for key, suffix in dict(
         area=" m²",
         parking=" vagas",
@@ -283,9 +300,9 @@ def queries(clues, caption, targets):
     seen = set()
     for combination in [
         "developer street",
+        "developer neighborhood area",
         "name street number",
         "street area parking",
-        "developer neighborhood area",
         "developer amenities neighborhood",
         "builder street suites",
         "price area neighborhood",
@@ -322,8 +339,16 @@ def queries(clues, caption, targets):
         yield fold(text)[:320]
 
 
-def candidate(text, url, city):
+def candidate(text, url, city, structured=None):
     clues = extract(text[:7000], "web")
+    for c in structured or []:
+        # Do not accept model-only names, streets or numbers without the literal value in the cited passage.
+        if c["inferred"] or c["quote"] not in text:
+            continue
+        if fold(c["value"]) not in fold(c["quote"]):
+            continue
+        if c not in clues:
+            clues.append(c)
     values = {}
     for c in clues:
         values.setdefault(c["field"], c["value"])
@@ -333,7 +358,16 @@ def candidate(text, url, city):
         return None
     if len({c["value"] for c in clues if c["field"] == "number"}) > 1:
         return None
-    for k in ("price", "condo", "tax", "location", "distance", "reference"):
+    for k in (
+        "price",
+        "condo",
+        "tax",
+        "location",
+        "distance",
+        "reference",
+        "notes",
+        "agency",
+    ):
         values.pop(k, None)
     values["amenities"] = ", ".join(
         c["value"] for c in clues if c["field"] == "amenities"
@@ -436,3 +470,33 @@ async def postal(code, budget):
             except (httpx.HTTPError, ValueError):
                 continue
     return {}
+
+
+async def reverse(jpeg, budget):
+    """Google Cloud Vision WEB_DETECTION. Enabled only with a dedicated key."""
+    if not budget.reserve("vision", cost("VISION_COST", 0.0035)):
+        return []
+    budget.count("web_requests")
+    async with httpx.AsyncClient(timeout=12) as client:
+        response = await client.post(
+            "https://vision.googleapis.com/v1/images:annotate",
+            headers={"X-Goog-Api-Key": os.environ["VISION_API_KEY"]},
+            json={
+                "requests": [
+                    {
+                        "image": {"content": base64.b64encode(jpeg).decode()},
+                        "features": [{"type": "WEB_DETECTION"}],
+                    }
+                ]
+            },
+        )
+    result = response.raise_for_status().json()["responses"][0]
+    if "error" in result:
+        raise ValueError("Vision request failed")
+    return [
+        dict(url=page["url"], title=page.get("pageTitle", ""), text="")
+        for page in result.get("webDetection", {}).get("pagesWithMatchingImages", [])[
+            :5
+        ]
+        if page.get("url")
+    ]

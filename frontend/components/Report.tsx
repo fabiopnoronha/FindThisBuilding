@@ -117,7 +117,14 @@ export default function Report({
               <small>Imagem da investigação</small>
             </a>
           )}
-          {c.photo && <img src={c.photo} alt={c.building_name} />}
+          {c.photo && (
+            <figure>
+              <img src={c.photo} alt={c.building_name} />
+              <figcaption>
+                <small>Foto de referência · {c.image_credit}</small>
+              </figcaption>
+            </figure>
+          )}
           {a.latitude != null && a.longitude != null && (
             <div>
               <MapPanel candidate={c} />

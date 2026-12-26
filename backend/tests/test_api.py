@@ -147,3 +147,43 @@ def test_offline_provider_contract_and_cache(client, monkeypatch):
     s = wait(client, path)
     assert len(set(x["query"] for x in s["queries"])) == len(s["queries"])
     assert len(s["candidates"]) == 1
+
+
+def test_reference_photo(client, tmp_path):
+    from app import library
+    from PIL import ImageDraw
+
+    path = tmp_path / "front.jpg"
+    im = Image.new("RGB", (340, 240), "white")
+    draw = ImageDraw.Draw(im)
+    for x in range(10, 320, 45):
+        for y in range(10, 190, 38):
+            draw.rectangle((x, y, x + 25, y + 24), fill="navy")
+    im.save(path)
+    meta = dict(
+        name="Test Research Tower",
+        street="Rua das Flores",
+        number="112",
+        city="São Paulo",
+        state="SP",
+        country="BR",
+        sources=["https://example.com/catalog"],
+        photos=["front.jpg"],
+        verified_on="2026-01-05",
+        image_credit="Test pattern",
+    )
+    with pytest.raises(ValueError):
+        library.import_entry(meta, tmp_path)
+    key = library.import_entry({**meta, "redistribution_allowed": True}, tmp_path)
+    library.index_photos()
+    route = create(client, defer=True)
+    client.post(
+        route + "/evidence", files={"file": ("front.jpg", path.read_bytes())}
+    ).raise_for_status()
+    data = wait(client, route)
+    assert (
+        data["result"]["building_id"] == key
+        and data["result"]["verification_status"] == "inconclusive"
+    )
+    assert client.get(data["result"]["photo"]).headers["content-type"] == "image/jpeg"
+    assert client.get("/api/v1/buildings/" + key + "/photo/3").status_code == 404

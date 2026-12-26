@@ -7,7 +7,7 @@ import re
 import time
 from datetime import datetime, timezone
 
-from . import media, providers, web
+from . import library, media, providers, web
 from .clues import LANDMARKS, clue, combine, extract, fold, point
 from .config import STORE, limits
 from .ranking import identity, merge, rank
@@ -26,8 +26,10 @@ class Research:
         self.cache = state.setdefault("_cache", {})
         self.budget = providers.Budget(state, self.lim.usd)
         self.ai, self.engines = providers.providers(self.budget)
+        self.analyst_slots = asyncio.Semaphore(2)
         self.pool = {}
         self.pages = 0
+        self.reverse_calls = 0
         self.started = time.monotonic()
 
     def save(self):
@@ -53,7 +55,7 @@ class Research:
         if key in self.cache:
             return self.cache[key]
         clues = extract(text, source)
-        if self.ai and (text or images):
+        if self.ai and (text or images) and not self.s.get("_local_exact"):
             extra = await self.attempt(
                 self.ai.analyze(text, images or [], source),
                 "Análise de IA indisponível. Usamos as pistas locais.",
@@ -66,7 +68,10 @@ class Research:
     async def process_files(self):
         items = self.s["media"]
         for raw in self.s["_files"]:
-            if raw["key"] in self.cache:
+            if raw["key"] in self.cache and (
+                raw["kind"] == "image"
+                or self.cache.get("depth:" + raw["key"], 0) >= self.lim.frames
+            ):
                 continue
             decoded = await self.attempt(
                 asyncio.to_thread(
@@ -82,15 +87,29 @@ class Research:
                 continue
             images, text, audio = decoded
             if audio:
-                text += "\n" + await self.attempt(
-                    self.ai.transcribe(audio), "Áudio indisponível.", ""
-                )
+                audio_key = "audio:" + raw["key"]
+                if audio_key not in self.cache:
+                    self.cache[audio_key] = await self.attempt(
+                        self.ai.transcribe(audio), "Áudio indisponível.", ""
+                    )
+                text += "\n" + self.cache[audio_key]
+            self.cache["depth:" + raw["key"]] = self.lim.frames
             self.cache[raw["key"]] = text
             if raw["kind"] == "video":
                 self.budget.usage["frames"] += len(images)
             for blob in images:
                 desc = await asyncio.to_thread(media.descriptor, blob)
-                if any(media.difference(desc, m) <= 3 for m in items):
+                if any(
+                    media.difference(desc, m) <= 3
+                    and sum(
+                        (u - v) ** 2
+                        for u, v in zip(
+                            desc["embedding"], self.cache["vector:" + m["key"]]
+                        )
+                    )
+                    < 0.25
+                    for m in items
+                ):
                     continue
                 key = media.save(self.folder, blob, "jpg")
                 items.append(dict(key=key, hash=desc["hash"], origin=raw["key"]))
@@ -193,13 +212,19 @@ class Research:
         for key, score in self.s.get("_visual", {}).items():
             if key in self.pool:
                 self.pool[key] = {**self.pool[key], "similarity": score}
+                if key in self.s.get("_pictures", {}):
+                    self.pool[key]["photo"] = (
+                        f"/api/v1/buildings/{key}/photo/{self.s['_pictures'][key]}"
+                    )
         clues = self.s["clues"][:]
         if self.s.get("_visual"):
             clues.append(clue("visual", "Detalhes da imagem", source="visual"))
         radius = self.s["radius"]
         for c in clues:
             if c["field"] == "distance" and re.fullmatch(r"[0-9]{1,5}", c["value"]):
-                radius = min(25000, max(radius, int(c["value"]) + 100))
+                if not self.s.get("radius_explicit"):
+                    radius = min(25000, int(c["value"]) + 100)
+        self.s["effective_radius"] = radius
         self.s["candidates"] = rank(
             self.pool, clues, self.s["rejected"], radius, self.lim.candidates
         )
@@ -248,13 +273,62 @@ class Research:
             (c["value"] for c in self.s["clues"] if c["field"] == "city"), "São Paulo"
         )
         b = providers.candidate(text, url, city)
+        if not b and self.ai and self.s["mode"] != "quick" and len(text) > 30:
+            async with self.analyst_slots:
+                extracted = await self.analyze(text[:9000], "search:" + url)
+            b = providers.candidate(text, url, city, extracted)
         if b:
             fingerprint = hashlib.sha256(fold(text[:2000]).encode()).hexdigest()
             if fingerprint in self.cache:
                 return
             self.cache[fingerprint] = True
             self.s["_found"].append(b)
-            self.cache["pictures:" + identity(b)] = images[:4]
+            key = "pictures:" + identity(b)
+            self.cache[key] = list(dict.fromkeys(self.cache.get(key, []) + images))[
+                : self.lim.frames
+            ]
+
+    async def local_photos(self):
+        if not library.VECTORS:
+            return
+        for item in self.s["media"][: self.lim.frames]:
+            key = item["key"]
+            matches = await asyncio.to_thread(
+                library.neighbors,
+                (self.folder / key).read_bytes(),
+                self.cache["vector:" + key],
+                self.lim.frames,
+            )
+            for building, i, score in matches:
+                if self.s["_visual"].get(building, 0) < score:
+                    self.s["_visual"][building] = score
+                    self.s.setdefault("_pictures", {})[building] = i
+
+    async def reverse_search(self):
+        if not os.getenv("VISION_API_KEY") or self.s["mode"] == "quick":
+            return
+        for item in self.s["media"][
+            : min(self.lim.queries, 1 if self.s["mode"] == "deep" else 4)
+        ]:
+            key = item["key"]
+            if "reverse:" + key in self.cache:
+                continue
+            self.reverse_calls += 1
+            hits = await self.attempt(
+                providers.reverse((self.folder / key).read_bytes(), self.budget),
+                "Pesquisa por imagem indisponível.",
+            )
+            if hits is not None:
+                self.cache["reverse:" + key] = True
+                self.s["queries"].append(
+                    dict(
+                        query="Busca reversa de imagem",
+                        provider="Google Cloud Vision",
+                        results=len(hits),
+                    )
+                )
+                await asyncio.gather(*(self.visit(hit) for hit in hits))
+        self.rerank()
 
     async def research(self):
         if not self.engines:
@@ -262,7 +336,7 @@ class Research:
                 "Busca web desativada. Consultei o catálogo local."
             )
             return
-        remaining = self.lim.queries
+        remaining = self.lim.queries - self.reverse_calls
         for iteration in range(self.lim.iterations):
             if remaining <= 0 or self.pages >= self.lim.pages:
                 break
@@ -298,6 +372,13 @@ class Research:
             if not links:
                 continue
             for link in links:
+                pending = [
+                    m
+                    for m in self.s["media"][: self.lim.frames]
+                    if "compared:" + m["key"] + link not in self.cache
+                ]
+                if not pending:
+                    continue
                 if self.pages >= self.lim.pages:
                     break
                 self.pages += 1
@@ -307,12 +388,13 @@ class Research:
                         continue
                     with media.Image.open(media.io.BytesIO(blob)) as im:
                         photo = media.jpeg(im)
-                    for item in self.s["media"][: self.lim.frames]:
+                    for item in pending:
                         score = await asyncio.to_thread(
                             media.compare,
                             (self.folder / item["key"]).read_bytes(),
                             photo,
                         )
+                        self.cache["compared:" + item["key"] + link] = True
                         if score >= 0.65:
                             self.s["_visual"][key] = max(
                                 score, self.s["_visual"].get(key, 0)
@@ -328,6 +410,19 @@ class Research:
                 self.stage("Analisando anúncio")
                 await asyncio.gather(*(self.acquire(url) for url in self.s["urls"]))
                 self.stage("Extraindo informações")
+                # Resolve exact local facts before spending any analysis budget.
+                baseline = []
+                for message in reversed(self.s["messages"]):
+                    baseline.extend(extract(re.sub(r"https?://\S+", "", message)))
+                self.s["clues"] = combine(baseline, self.s["corrections"])
+                if self.s["clues"]:
+                    self.rerank()
+                self.s["_local_exact"] = bool(
+                    self.s["candidates"]
+                    and self.s["candidates"][0]["verification_status"] == "verified"
+                    and not self.s["urls"]
+                    and not self.s["_files"]
+                )
                 items = []
                 for message in reversed(self.s["messages"]):
                     text = re.sub(r"https?://\S+", "", message).strip()
@@ -362,9 +457,15 @@ class Research:
                 items.extend(await self.process_files())
                 self.s["clues"] = combine(items, self.s["corrections"])
                 self.stage("Identificando localização")
+                await self.local_photos()
                 await self.locate(self.s["clues"])
                 self.rerank()
                 self.stage("Pesquisando edifícios")
+                if (
+                    not self.s["candidates"]
+                    or self.s["candidates"][0]["verification_status"] != "verified"
+                ):
+                    await self.reverse_search()
                 if self.s["clues"] or self.s["text"].strip():
                     await self.research()
                 self.stage("Comparando candidatos")
@@ -377,10 +478,12 @@ class Research:
                     query = ", ".join(
                         str(address[k]) for k in ["street", "number", "city"]
                     )
-                    coords = await self.attempt(
-                        providers.geocode(query, self.budget),
-                        "Geocodificação indisponível.",
-                    )
+                    if "address:" + query not in self.cache:
+                        self.cache["address:" + query] = await self.attempt(
+                            providers.geocode(query, self.budget),
+                            "Geocodificação indisponível.",
+                        )
+                    coords = self.cache["address:" + query]
                     if coords:
                         for entry in self.s["_found"]:
                             if identity(entry) == result["building_id"]:

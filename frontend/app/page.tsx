@@ -175,6 +175,7 @@ export default function Home() {
     setWorking(true);
     setError("");
     setMenu(false);
+    let draft = "";
     try {
       let next = s;
       if (s && body)
@@ -200,6 +201,7 @@ export default function Home() {
             defer: !!files.length,
           });
         if (!next) return;
+        if (!s && files.length) draft = currentId(next);
         for (const file of files) {
           const form = new FormData();
           form.append("file", file);
@@ -222,6 +224,7 @@ export default function Home() {
       hint(false);
       window.scrollTo(0, 0);
     } catch (e) {
+      if (draft) await request(draft, undefined, "DELETE").catch(() => {});
       handle(e);
     } finally {
       setWorking(false);
@@ -358,28 +361,45 @@ export default function Home() {
             {!inProgress && (
               <details className="panel" open={more}>
                 <summary>Revisar pistas ({s.clues.length})</summary>
-                {s.clues.map((c, i) => (
-                  <div className="edit" key={i}>
-                    <label>
-                      {fields[c.field]}
-                      {c.inferred ? " · inferida" : ""}
-                      <input
-                        value={
-                          c.field in values ? (values[c.field] ?? "") : c.value
-                        }
-                        onChange={(e) => edit(c.field, e.target.value || null)}
-                      />
-                      <small>{c.quote}</small>
-                    </label>
-                    <Button
-                      variant="ghost"
-                      aria-label={"Remover " + fields[c.field]}
-                      onClick={() => edit(c.field, null)}
-                    >
-                      <X />
-                    </Button>
-                  </div>
-                ))}
+                {s.clues
+                  .filter(
+                    (c, i) =>
+                      s.clues.findIndex((d) => d.field === c.field) === i,
+                  )
+                  .map((c, i) => (
+                    <div className="edit" key={i}>
+                      <label>
+                        {fields[c.field]}
+                        {c.inferred ? " · inferida" : ""}
+                        <input
+                          value={
+                            c.field in values
+                              ? (values[c.field] ?? "")
+                              : s.clues
+                                  .filter((d) => d.field === c.field)
+                                  .map((d) => d.value)
+                                  .join("; ")
+                          }
+                          onChange={(e) =>
+                            edit(c.field, e.target.value || null)
+                          }
+                        />
+                        <small>
+                          {s.clues
+                            .filter((d) => d.field === c.field)
+                            .map((d) => d.quote)
+                            .join(" · ")}
+                        </small>
+                      </label>
+                      <Button
+                        variant="ghost"
+                        aria-label={"Remover " + fields[c.field]}
+                        onClick={() => edit(c.field, null)}
+                      >
+                        <X />
+                      </Button>
+                    </div>
+                  ))}
                 <Button className="mt-4" onClick={() => act()}>
                   Aplicar alterações
                 </Button>
@@ -671,8 +691,9 @@ export default function Home() {
                 cada pista antes de confirmar o edifício.
               </p>
               <p>
-                Envie só conteúdo autorizado, sem dados de moradores. Você pode
-                excluir as pesquisas no histórico.
+                Envie só conteúdo autorizado, sem dados de moradores. Dependendo
+                da configuração, provedores externos podem receber textos,
+                imagens e áudio. Você pode excluir as pesquisas no histórico.
               </p>
             </div>
           )}
