@@ -1,10 +1,12 @@
 """Candidate resolution, evidence accounting and presentation."""
 
-import re, uuid
-from urllib.parse import quote, urlparse
+import uuid
+from urllib.parse import quote
+
 from rapidfuzz.fuzz import ratio, token_set_ratio
+
+from .clues import CATALOG, FIELDS, LANDMARKS, distance, fold, point
 from .config import WEIGHTS
-from .clues import CATALOG, LANDMARKS, FIELDS, distance, fold, point
 
 MUNICIPAL = "https://github.com/cem-usp/dash-iptu/blob/4c38d04a52aea8cf593a002ba4ab1a66da33dc1e/iptu_por_pontos/2022/SIRGAS_IPTU_2022_45_JARDIM_PAULISTA.gpkg"
 GEO = "https://github.com/gtvsantos/mapa-imoveis-sp/blob/7d606908aa1dc449659ee9f23244bf9835f3d34c/dist/45.json"

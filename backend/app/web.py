@@ -1,10 +1,16 @@
 """Public, unauthenticated resources only. Validate every redirect and actual DNS result."""
 
-import asyncio, ipaddress, re, socket, os, json
+import asyncio
+import ipaddress
+import json
+import re
+import socket
+from urllib.parse import parse_qsl, unquote, urlencode, urljoin, urlsplit, urlunsplit
+from urllib.robotparser import RobotFileParser
+
 import aiohttp
 from bs4 import BeautifulSoup
-from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode, urljoin, unquote
-from urllib.robotparser import RobotFileParser
+
 from .config import MAX_BYTES
 
 AGENT = "FindThisBuilding"
@@ -39,7 +45,7 @@ def normalize(url):
     ):
         raise ValueError("Use um link público HTTP ou HTTPS.")
     try:
-        ip = ipaddress.ip_address(host)
+        ipaddress.ip_address(host)
     except ValueError:
         pass
     else:

@@ -1,11 +1,17 @@
 """Bounded, local decoding. Raw files never enter the shared catalog."""
 
-import hashlib, io, os, subprocess, threading
-from pathlib import Path
-import cv2, numpy as np
+import hashlib
+import io
+import os
+import subprocess
+import threading
+
+import cv2
+import numpy as np
+import pypdfium2 as pdfium
 from PIL import Image, ImageOps
 from pillow_heif import register_heif_opener
-import pypdfium2 as pdfium
+
 from .config import MAX_BYTES
 
 register_heif_opener()

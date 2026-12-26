@@ -1,5 +1,10 @@
-import re, json, unicodedata, math
+import json
+import math
+import re
+import unicodedata
+
 from rapidfuzz import fuzz, process
+
 from .config import DATA
 
 CATALOG = json.loads((DATA / "catalog.json").read_text())

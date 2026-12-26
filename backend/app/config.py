@@ -1,8 +1,10 @@
-import os, json
+import json
+import os
 from pathlib import Path
+from typing import Literal
+
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
-from typing import Literal
 
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT.parent / ".env")
