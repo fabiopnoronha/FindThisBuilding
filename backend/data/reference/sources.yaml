@@ -84,6 +84,16 @@ sources:
     evidence: https://prefeitura.sp.gov.br/web/licenciamento/w/licen%C3%A7a-para-uso-de-dados-do-geosampa
     permissions: *authorized
     limits: {downloads_per_second: 2, categories: [aerial_view]}
+  geosampa-irgb:
+    name: GeoSampa · ortofotos infravermelhas 2020
+    version: "2020"
+    kind: orthophoto
+    url: https://github.com/rafael-b-g/sp-pools/tree/e124560924453a24c4db0dc020892b0bb59ec30a/dataset_v2/val/images
+    attribution: Prefeitura de São Paulo · GeoSampa IRGB 2020 · recorte da folha 3316-113 via rafael-b-g · CC BY-SA 4.0
+    license: CC-BY-SA-4.0
+    evidence: https://prefeitura.sp.gov.br/web/licenciamento/w/licen%C3%A7a-para-uso-de-dados-do-geosampa
+    permissions: *authorized
+    limits: {downloads_per_second: 2, categories: [aerial_view]}
   street-view:
     name: Google Street View
     kind: restricted

@@ -18,7 +18,14 @@ from .normalize import (
     street_key,
     street_parts,
 )
-from .registry import current_grant, digest, register, stable, validate_url
+from .registry import (
+    ORTHOPHOTO_MANIFESTS,
+    current_grant,
+    digest,
+    register,
+    stable,
+    validate_url,
+)
 from .resolution import Resolver, normalized
 
 
@@ -274,14 +281,41 @@ def inventory(batch, scope):
     return len(roads)
 
 
+def keep_location(existing, packet):
+    """Never project new memberships for a position that did not win resolution."""
+    if not existing or existing.latitude is None or existing.longitude is None:
+        return False
+    return bool(
+        {"latitude", "longitude"} & set(existing.review_locks or [])
+        or (packet.data.get("latitude"), packet.data.get("longitude"))
+        != (existing.latitude, existing.longitude)
+    )
+
+
 def hydrate_existing(existing, packet):
     """Only fill gaps. Conflicting input is preserved in evidence and sent for review."""
     locks = set(existing.review_locks or [])
     old = existing.payload
     if old.get("reviewed"):
         locks.update(old)
+    locked_location = keep_location(existing, packet)
     data = old.copy()
+    if locked_location:
+        packet.flags[:] = [
+            item
+            for item in packet.flags
+            if item
+            not in {"outside_scope", "missing_coordinates", "buffer_only", "boundary"}
+        ]
     for field, value in packet.data.items():
+        if locked_location and field in {
+            "project_neighborhoods",
+            "official_district",
+            "coordinate_source",
+            "neighborhood",
+            "precision",
+        }:
+            continue
         old_value = old.get(field)
         if (
             field in {"sources", "aliases", "source_ids", "project_neighborhoods"}
@@ -393,6 +427,7 @@ class Writer:
             )
             self.counts["merged_skipped"] += 1
             return bid
+        keep_position = keep_location(existing, packet)
         if existing:
             before = existing.payload.copy()
             data = hydrate_existing(existing, packet)
@@ -447,10 +482,22 @@ class Writer:
             records.setdefault(obs.source, self.facts(bid, obs))
         record = records[packet.anchor.source]
         cfg = packet.scope.config
-        for a in packet.addresses:
+        for number, a in enumerate(packet.addresses):
             is_current = normalized(data) == address_key(
                 a["street"], a["number"], cfg.country, cfg.state, cfg.municipality
             )
+            if (
+                not is_current
+                and number == 0
+                and (
+                    set(row.review_locks or []) & {"street", "number"}
+                    or (before or {}).get("reviewed")
+                )
+                and (a.get("entrance") or {}).get("kind") in (None, "main")
+            ):
+                # Keep the contradictory source observation for review. An old
+                # primary address is not automatically a new secondary entrance.
+                continue
             values = address_values(
                 bid,
                 a,
@@ -533,6 +580,15 @@ class Writer:
                     source_record_id=record,
                 )
         for m in packet.labels:
+            if keep_position and (
+                m["kind"] == "project"
+                or (
+                    m["kind"] == "administrative"
+                    and cfg.districts
+                    and m["source_id"] == cfg.districts.source
+                )
+            ):
+                continue
             label = m["label"]
             code = m.get("boundary_code", "district/" + label)
             self.batch.add(
@@ -561,7 +617,11 @@ class Writer:
                 record_count=ref.get("record_count"),
                 source_record_id=rid,
             )
-        if (url := street_view(data)) and self.source("street-view")[1].external_links:
+        if (
+            not (set(row.review_locks or []) & {"latitude", "longitude"})
+            and (url := street_view(data))
+            and self.source("street-view")[1].external_links
+        ):
             self.batch.add(
                 s.ExternalReference,
                 id=stable("street-view", bid, url),
@@ -642,7 +702,7 @@ def seed_pilot(force=False):
         p
         for p in REFERENCE_DATA.iterdir()
         if p.suffix in {".geojson", ".yaml", ".gz", ".json"}
-        and p.name != "ortho.lock.json"
+        and p.name not in ORTHOPHOTO_MANIFESTS.values()
     )
     signature = digest(["pilot-v1.1", [(p.name, checksum(p)) for p in files]])
     if not force:

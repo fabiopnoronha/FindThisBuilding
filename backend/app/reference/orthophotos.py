@@ -19,33 +19,56 @@ from ..db import Building, Session
 from . import schema as s
 from .geography import REFERENCE_DATA, project
 from .images import Photo, add_image
-from .registry import REGISTRY, Rights, current_grant, digest, register
+from .registry import (
+    ORTHOPHOTO_MANIFESTS,
+    REGISTRY,
+    Rights,
+    current_grant,
+    digest,
+    register,
+)
 from .storage import objects
 
-REVISION = "88e53d64cc5e6934a753f14eaf6b28fcc26b1626"
-ROOT = (
-    f"https://raw.githubusercontent.com/skitsnygg/sao-paulo-pool-estimator/{REVISION}/"
-)
-SPEC = REGISTRY["geosampa-ortho"]
+# Each approved derivative retains its own credits, geometry, encoding and grant.
+SHEETS = {
+    "geosampa-ortho": (
+        "skitsnygg/sao-paulo-pool-estimator",
+        "88e53d64cc5e6934a753f14eaf6b28fcc26b1626",
+        r"data/annotations/jardins_seg/images/r[0-9]{4}_c[0-9]{4}\.png",
+        "PNG",
+    ),
+    "geosampa-irgb": (
+        "rafael-b-g/sp-pools",
+        "e124560924453a24c4db0dc020892b0bb59ec30a",
+        r"dataset_v2/val/images/3316-113_tiles_[0-9]+_[0-9]+_[0-9]+_[0-9]+\.jpg",
+        "JPEG",
+    ),
+}
 SOURCE_CRS = "EPSG:31983"
 RESOLUTION = 0.1
 
 
 class Tiles:
-    def __init__(self, folder, store):
+    def __init__(self, folder, store, source="geosampa-ortho"):
+        repo, revision, pattern, self.format = SHEETS[source]
+        self.root = f"https://raw.githubusercontent.com/{repo}/{revision}/"
+        self.revision = revision
+        self.spec = REGISTRY[source]
         self.folder = Path(folder)
         self.store = store
-        self.manifest = json.loads((REFERENCE_DATA / "ortho.lock.json").read_text())
+        self.manifest = json.loads(
+            (REFERENCE_DATA / ORTHOPHOTO_MANIFESTS[source]).read_text()
+        )
         self.paths = list(self.manifest)
         self.bounds = []
         for path, spec in self.manifest.items():
-            if not re.fullmatch(
-                r"data/annotations/(jardins|vila_olimpia|moema|pinheiros)_seg/images/r\d{4}_c\d{4}\.png",
-                path,
-            ):
+            if not re.fullmatch(pattern, path):
                 raise ValueError("Unexpected orthophoto path")
+            if not re.fullmatch("[a-f0-9]{64}", spec["sha256"]):
+                raise ValueError("Unexpected source checksum")
             area = shapely.box(*spec["bounds"])
-            if abs(area.area - 102.4**2) > 0.001:
+            west, south, east, north = spec["bounds"]
+            if max(abs(east - west - 102.4), abs(north - south - 102.4)) > 0.00001:
                 raise ValueError("Unexpected pixel scale")
             self.bounds.append(area)
         self.tree = shapely.STRtree(self.bounds)
@@ -62,8 +85,8 @@ class Tiles:
                 if not file.is_file():
                     if offline:
                         raise FileNotFoundError(file)
-                    time.sleep(1 / SPEC["limits"]["downloads_per_second"])
-                    with client.stream("GET", ROOT + path) as resp:
+                    time.sleep(1 / self.spec["limits"]["downloads_per_second"])
+                    with client.stream("GET", self.root + path) as resp:
                         resp.raise_for_status()
                         data = bytearray()
                         for chunk in resp.iter_bytes():
@@ -84,7 +107,7 @@ class Tiles:
     def tile(self, path):
         data = self.store.get("orthophoto/" + self.manifest[path]["sha256"])
         with Image.open(io.BytesIO(data)) as image:
-            if image.size != (1024, 1024) or image.format != "PNG":
+            if image.size != (1024, 1024) or image.format != self.format:
                 raise ValueError("Unexpected raster dimensions")
             return image.convert("RGB")
 
@@ -113,18 +136,21 @@ class Tiles:
                 self.tile(path),
                 (round((x - left) / RESOLUTION), round((top - y) / RESOLUTION)),
             )
-            lineage.append({"url": ROOT + path, **spec})
+            lineage.append({"url": self.root + path, **spec})
         buf = io.BytesIO()
         raster.save(buf, "PNG", compress_level=3)
         return buf.getvalue(), lineage
 
 
-def collect(folder, offline=False):
+def collect(folder, offline=False, layer="all"):
+    if layer == "all":
+        return {key: collect(folder, offline, key) for key in SHEETS}
     store = objects()
-    tiles = Tiles(folder, store)
+    tiles = Tiles(folder, store, layer)
+    spec = tiles.spec
     with Session.begin() as db:
         register(db)
-        _, grant = current_grant(db, "geosampa-ortho")
+        _, grant = current_grant(db, layer)
         if not grant.store_image or not grant.derivatives:
             raise ValueError("Ortho source disabled")
         run = s.Run(
@@ -143,9 +169,7 @@ def collect(folder, offline=False):
             counts = Counter(tiles=len(tiles.paths))
             processed = set(
                 db.scalars(
-                    select(s.Image.building_id).where(
-                        s.Image.source_id == "geosampa-ortho"
-                    )
+                    select(s.Image.building_id).where(s.Image.source_id == layer)
                 )
             )
             query = (
@@ -176,10 +200,12 @@ def collect(folder, offline=False):
                 page = (
                     lineage[0]["url"]
                     .replace("raw.githubusercontent.com", "github.com")
-                    .replace("/" + REVISION + "/", "/blob/" + REVISION + "/")
+                    .replace(
+                        "/" + tiles.revision + "/", "/blob/" + tiles.revision + "/"
+                    )
                 )
                 photo = Photo(
-                    source_id="geosampa-ortho",
+                    source_id=layer,
                     category="aerial_view",
                     captured_on="2020",
                     latitude=building.latitude,
@@ -188,9 +214,9 @@ def collect(folder, offline=False):
                     page_url=page,
                     original_url=lineage[0]["url"],
                     rights=Rights(
-                        credit=SPEC["attribution"],
-                        license=SPEC["license"],
-                        evidence=SPEC["evidence"],
+                        credit=spec["attribution"],
+                        license=spec["license"],
+                        evidence=spec["evidence"],
                         store_image=True,
                         derivatives=True,
                         display=True,

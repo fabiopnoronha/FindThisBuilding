@@ -17,6 +17,10 @@ from .schema import Permission, Source
 REGISTRY = yaml.safe_load(
     (REFERENCE_DATA / "sources.yaml").read_text(encoding="utf-8")
 )["sources"]
+ORTHOPHOTO_MANIFESTS = {
+    "geosampa-ortho": "ortho.lock.json",
+    "geosampa-irgb": "irgb.lock.json",
+}
 RIGHTS = (
     "store_metadata",
     "external_links",
@@ -65,7 +69,9 @@ def digest(data):
 
 
 class Rights(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(
+        extra="forbid", str_strip_whitespace=True, allow_inf_nan=False
+    )
     license: str = Field(min_length=2, max_length=240)
     credit: str = Field(min_length=2, max_length=300)
     evidence: str = Field(min_length=5, max_length=500)

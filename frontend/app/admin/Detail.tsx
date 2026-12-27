@@ -98,6 +98,7 @@ const reason: Record<string, string> = {
   human: "Revisão humana",
   source: "Relato da fonte",
   "geosampa-ortho": "Ortofoto GeoSampa",
+  "geosampa-irgb": "Ortofoto infravermelha GeoSampa",
   operator: "Acervo autorizado",
   feed: "Base licenciada",
 };
@@ -441,7 +442,11 @@ export default function Detail({
                   </SourceLink>
                 </div>
                 {image.category === "aerial_view" && (
-                  <p>Uma vista aérea serve apenas como contexto geográfico.</p>
+                  <p>
+                    Uma vista aérea serve apenas como contexto geográfico.
+                    {image.source_id === "geosampa-irgb" &&
+                      " Imagem infravermelha em cores artificiais, com posição estimada pela quadrícula municipal."}
+                  </p>
                 )}
                 {!!image.quality.flags.length && (
                   <p>
@@ -460,26 +465,29 @@ export default function Detail({
                         Aprovar
                       </Button>
                     )}
-                    {image.source_id !== "geosampa-ortho" && image.display && (
-                      <>
-                        <Button
-                          variant="outline"
-                          onClick={() =>
-                            choose({ action: "recategorize", image })
-                          }
-                        >
-                          Categoria
-                        </Button>
-                        <Button
-                          variant="outline"
-                          onClick={() =>
-                            choose({ action: "move_image", image })
-                          }
-                        >
-                          Reassociar
-                        </Button>
-                      </>
-                    )}
+                    {!["geosampa-ortho", "geosampa-irgb"].includes(
+                      image.source_id,
+                    ) &&
+                      image.display && (
+                        <>
+                          <Button
+                            variant="outline"
+                            onClick={() =>
+                              choose({ action: "recategorize", image })
+                            }
+                          >
+                            Categoria
+                          </Button>
+                          <Button
+                            variant="outline"
+                            onClick={() =>
+                              choose({ action: "move_image", image })
+                            }
+                          >
+                            Reassociar
+                          </Button>
+                        </>
+                      )}
                     <Button
                       variant="danger"
                       onClick={() => choose({ action: "reject_image", image })}

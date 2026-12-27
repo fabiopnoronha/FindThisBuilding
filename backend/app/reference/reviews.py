@@ -14,7 +14,14 @@ from .images import PERSPECTIVES
 from .imports import Entrance, Fields
 from .ingest import address_values, create_review, street_view, update_projection
 from .normalize import key
-from .registry import Access, current_grant, digest, stable, validate_url
+from .registry import (
+    ORTHOPHOTO_MANIFESTS,
+    Access,
+    current_grant,
+    digest,
+    stable,
+    validate_url,
+)
 
 
 class Correction(Fields):
@@ -289,6 +296,7 @@ def lock_labels(db, b, data, changes):
             else:
                 db.add(
                     s.ExternalReference(
+                        id=stable("street-view", b.id, url),
                         building_id=b.id,
                         source_id="street-view",
                         kind="panorama_link",
@@ -427,7 +435,7 @@ def image_action(db, b, body, actor):
         image.status = "approved"
     elif body.action == "move_image":
         target = other(db, b, body)
-        if target.status == "merged" or image.source_id == "geosampa-ortho":
+        if target.status == "merged" or image.source_id in ORTHOPHOTO_MANIFESTS:
             raise ValueError("Invalid image association")
         image.building_id = target.id
         image.tower_id = None

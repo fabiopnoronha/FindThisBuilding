@@ -469,3 +469,55 @@ def test_legacy_import_does_not_overwrite_managed_rows(buildings, tmp_path):
         library.import_entry(record, tmp_path)
     with Session() as db:
         assert db.get(Building, bid).payload == original
+
+
+def test_refresh_keeps_manually_relocated_entrance_and_active_map_memberships(
+    load, scope
+):
+    load({})
+    lon, lat = -46.68250, -23.58730
+    with Session.begin() as db:
+        row = db.scalar(select(Building))
+        bid = row.id
+        apply(
+            db,
+            row,
+            Change(
+                action="correct",
+                revision=row.revision,
+                reason="Surveyed main door",
+                fields=dict(
+                    street="Rua dos Jacarandás",
+                    number="17",
+                    longitude=lon,
+                    latitude=lat,
+                    precision="entrance",
+                ),
+            ),
+            "qa",
+        )
+        expected = {m["name"]: m["zone"] for m in scope.classify(lon, lat)}
+        assert expected
+    load(dict(year=1998, addresses=[dict(street="Rua dos Testes", number="124")]))
+    with Session() as db:
+        row = db.get(Building, bid)
+        assert row.payload["year"] == 1998
+        assert (row.latitude, row.longitude, row.precision) == (lat, lon, "entrance")
+        assert row.payload["coordinate_source"] == "reviewer"
+        assert row.payload["official_district"] == scope.district(lon, lat)
+        assert set(row.payload["project_neighborhoods"]) == {
+            k for k, v in expected.items() if v == "inside"
+        }
+        actual = db.scalars(select(s.Membership).where(s.Membership.kind == "project"))
+        assert {m.label: m.zone for m in actual} == expected
+        active = db.scalars(
+            select(s.Address).where(s.Address.status != "superseded")
+        ).all()
+        assert len(active) == 1 and active[0].number == "17"
+        links = db.scalars(
+            select(s.ExternalReference).where(
+                s.ExternalReference.status != "superseded"
+            )
+        ).all()
+        assert len(links) == 1 and f"{lat:.7f},{lon:.7f}" in links[0].url
+        assert db.query(s.Review).filter_by(kind="conflict_number").count() == 1

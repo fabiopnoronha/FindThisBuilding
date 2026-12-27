@@ -7,7 +7,7 @@ from sqlalchemy import delete, select
 
 from ..db import Session
 from . import schema as s
-from .registry import Access, current_grant
+from .registry import ORTHOPHOTO_MANIFESTS, Access, current_grant, valid_grant
 from .storage import objects
 
 
@@ -71,19 +71,16 @@ def purge(apply=False):
                 counts["orphan_assets"] += 1
                 if apply:
                     db.delete(asset)
-        if (
-            "geosampa-ortho" in access.latest
-            and access.latest["geosampa-ortho"].revoked_at
-        ):
+        for source, manifest in ORTHOPHOTO_MANIFESTS.items():
+            if source not in access.latest or valid_grant(access.latest[source]):
+                continue
             import json
 
             from .geography import REFERENCE_DATA
 
             keys.update(
                 "orthophoto/" + v["sha256"]
-                for v in json.loads(
-                    (REFERENCE_DATA / "ortho.lock.json").read_text()
-                ).values()
+                for v in json.loads((REFERENCE_DATA / manifest).read_text()).values()
             )
     if apply:
         for key in keys - keep:

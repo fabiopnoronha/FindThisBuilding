@@ -17,6 +17,7 @@ from ..db import Building
 from . import schema as s
 from .ingest import create_review
 from .registry import (
+    ORTHOPHOTO_MANIFESTS,
     Access,
     Rights,
     digest,
@@ -259,7 +260,7 @@ def add_image(db, bid, blob, photo: Photo, *, run=None, store=None, ortho_tiles=
         tower = db.get(s.Tower, photo.tower_id)
         if not tower or tower.building_id != bid:
             raise ValueError("Incorrect tower")
-    if (photo.source_id == "geosampa-ortho") != bool(ortho_tiles):
+    if (photo.source_id in ORTHOPHOTO_MANIFESTS) != bool(ortho_tiles):
         raise ValueError("Use the dedicated orthophoto importer")
     grant = permit_image(
         db,
@@ -340,6 +341,15 @@ def add_image(db, bid, blob, photo: Photo, *, run=None, store=None, ortho_tiles=
     db.flush()
     if ortho_tiles:
         visual.update(orthophoto_tiles=ortho_tiles, acquisition_year=2020)
+        if photo.source_id == "geosampa-irgb":
+            # Infrared composites cannot establish the actual facade colors.
+            visual.pop("mean_rgb", None)
+            visual.update(
+                spectrum="false_color_infrared",
+                sheet="3316-113",
+                registration="inferred_from_municipal_grid",
+                context_only=True,
+            )
     status = (
         "georeferenced" if ortho_tiles and not asset.quality["flags"] else "pending"
     )

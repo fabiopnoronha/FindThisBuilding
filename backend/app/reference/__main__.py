@@ -12,7 +12,7 @@ from .geography import Scope
 from .images import Photo, add_image
 from .imports import SOURCES, import_file
 from .ingest import seed_pilot
-from .registry import register
+from .registry import ORTHOPHOTO_MANIFESTS, register
 
 
 def photo_file(path):
@@ -64,6 +64,7 @@ def run():
         help="Acquire approved 2020 tiles and crop complete parcel contexts",
     )
     ortho.add_argument("folder", type=Path)
+    ortho.add_argument("--layer", choices=["all", *ORTHOPHOTO_MANIFESTS], default="all")
     ortho.add_argument("--offline", action="store_true")
     photo = commands.add_parser(
         "photos", help="Review-authorized local originals and grants"
@@ -94,6 +95,13 @@ def run():
     roads.add_argument("--scope", default="br-sp-3550308")
     coverage = commands.add_parser("stats")
     coverage.add_argument("--streets", action="store_true")
+    audit = commands.add_parser(
+        "audit",
+        help="Check object keys, permissions, model metadata and normalized vectors",
+    )
+    audit.add_argument(
+        "--objects", action="store_true", help="Read stored objects and verify SHA-256"
+    )
     cleanup = commands.add_parser(
         "purge", help="Preview expired or rejected media release"
     )
@@ -119,7 +127,7 @@ def run():
     if args.command == "orthophotos":
         from .orthophotos import collect
 
-        return collect(args.folder, args.offline)
+        return collect(args.folder, args.offline, args.layer)
     if args.command == "photos":
         return photo_import(args.manifest)
     if args.command == "commons":
@@ -167,6 +175,11 @@ def run():
         if not args.streets:
             result["streets"] = len(result["streets"])
         return result
+    if args.command == "audit":
+        from .audit import inspect_catalog
+
+        with Session() as db:
+            return inspect_catalog(db, args.objects)
     if args.command == "revoke":
         from .maintenance import revoke
 
@@ -178,4 +191,7 @@ def run():
 
 
 if __name__ == "__main__":
-    print(json.dumps(run(), ensure_ascii=False, indent=2))
+    result = run()
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    if isinstance(result, dict) and result.get("ok") is False:
+        raise SystemExit(1)
