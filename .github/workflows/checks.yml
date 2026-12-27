@@ -31,3 +31,51 @@ jobs:
         working-directory: frontend
       - if: failure()
         run: docker compose logs app
+
+  spatial-schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgis/postgis:16-3.5
+        env:
+          POSTGRES_DB: buildings
+          POSTGRES_USER: research
+          POSTGRES_PASSWORD: check-only
+        ports:
+          - 5432
+        options: >-
+          --health-cmd "pg_isready -U research -d buildings"
+          --health-interval 5s --health-timeout 5s --health-retries 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Use the disposable database
+        run: echo "DATABASE_URL=postgresql+psycopg://research:check-only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/buildings" >> "$GITHUB_ENV"
+      - name: Round trip application migrations alongside the PostGIS extensions
+        run: |
+          alembic upgrade head
+          alembic check
+          alembic downgrade 001
+          alembic upgrade head
+          alembic check
+      - name: Load published layers and verify the indexed geometries
+        run: |
+          python -m app.reference seed
+          python - <<'PY'
+          from app.db import engine
+
+          with engine.connect() as conn:
+              def scalar(query):
+                  return conn.exec_driver_sql(query).scalar_one()
+              assert scalar("SELECT count(*) FROM pg_indexes WHERE indexname IN ('ix_building_wgs84','ix_shapes_wgs84','ix_streets_wgs84')") == 3
+              for table in ("building_geometries", "street_ways"):
+                  assert scalar(f"SELECT count(*) FROM {table}") > 0
+                  assert scalar(f"SELECT count(*) FROM {table} WHERE NOT ST_IsValid(ST_GeomFromGeoJSON(geojson::text))") == 0
+          PY
