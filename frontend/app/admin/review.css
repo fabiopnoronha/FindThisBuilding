@@ -1,0 +1,1221 @@
+.admin-shell {
+  --line: #dce4e2;
+  --note: #62727a;
+  --accent: #106951;
+  --mint: #eef7f2;
+  color: #182f3c;
+  background: #f5f7f5;
+  min-height: 100dvh;
+  letter-spacing: -0.01em;
+  isolation: isolate;
+}
+.admin-shell .admin-main,
+.admin-shell .bar-inner {
+  max-width: 1220px;
+  width: calc(100% - 100px);
+  margin: auto;
+}
+.admin-shell .admin-main {
+  padding: 35px 0 0;
+}
+.admin-shell strong,
+.admin-shell b {
+  font-weight: 630;
+}
+.admin-shell small {
+  display: block;
+  color: var(--note);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.admin-shell p {
+  font-size: 14px;
+  color: var(--note);
+  line-height: 1.58;
+}
+.admin-shell button,
+.admin-shell a {
+  transition:
+    color 0.16s,
+    background 0.16s;
+}
+.admin-shell button[data-slot] {
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 560;
+  min-height: 38px;
+}
+.admin-shell :focus-visible {
+  outline: 2px solid #259378;
+  outline-offset: 3px;
+}
+.admin-shell h1 {
+  color: #162c3b;
+  font-size: clamp(26px, 2.5vw, 35px);
+  margin: 0 0 7px;
+  font-weight: 780;
+  letter-spacing: -0.046em;
+}
+.admin-shell h2,
+.admin-shell h3 {
+  font-size: 18px;
+  margin: 0;
+  font-weight: 745;
+  line-height: 1.3;
+  letter-spacing: -0.028em;
+}
+.admin-shell .admin-flex,
+.admin-shell footer,
+.admin-shell .map-key,
+.admin-shell .heading,
+.admin-shell .bar-inner,
+.admin-shell .filterbar,
+.admin-shell .line-item,
+.admin-shell .actions-wrap,
+.admin-shell .coordinates,
+.admin-shell .pages,
+.admin-shell .source-chips,
+.admin-shell .queue-select,
+.admin-shell .admin-info,
+.admin-shell .audit-event {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.admin-shell .admin-flex,
+.admin-shell .line-item,
+.admin-shell .heading,
+.admin-shell .bar-inner,
+.admin-shell footer {
+  justify-content: space-between;
+}
+.admin-shell .admin-bar {
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+.admin-shell .bar-inner {
+  height: 73px;
+}
+.admin-shell .brand-lock,
+.admin-shell .admin-brand,
+.admin-shell .logout,
+.admin-shell nav button,
+.admin-shell .text-link,
+.admin-shell .map-key span,
+.admin-shell legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.admin-shell .admin-brand {
+  font:
+    800 19.5px/1.15 "Manrope Variable",
+    sans-serif;
+  letter-spacing: -0.055em;
+  gap: 10px;
+  color: #132f3c;
+}
+.admin-shell .admin-brand span {
+  background: var(--accent);
+  color: white;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  width: 36px;
+  height: 36px;
+}
+.admin-shell .admin-brand svg {
+  width: 22px;
+  height: 22px;
+}
+.admin-shell .brand-lock > span {
+  color: var(--note);
+  border-left: 1px solid var(--line);
+  padding-left: 15px;
+  margin-left: 8px;
+  font-size: 14px;
+}
+.admin-shell nav {
+  height: 100%;
+  gap: 30px;
+}
+.admin-shell nav button,
+.admin-shell .logout {
+  height: 100%;
+  position: relative;
+  font-size: 13px;
+  font-weight: 550;
+  color: #536470;
+  white-space: nowrap;
+}
+.admin-shell nav button[aria-current],
+.admin-shell nav button:hover,
+.admin-shell .logout:hover {
+  color: var(--accent);
+}
+.admin-shell nav button[aria-current]::after {
+  position: absolute;
+  bottom: -1px;
+  content: "";
+  height: 3px;
+  background: var(--accent);
+  border-radius: 4px 4px 0 0;
+  left: 0;
+  right: 0;
+}
+.admin-shell nav svg,
+.admin-shell .logout svg {
+  width: 17px;
+}
+.admin-shell .heading {
+  margin-bottom: 24px;
+}
+.admin-shell .heading .mid {
+  margin: 0 5px;
+  color: #87928f;
+}
+.admin-shell .heading h1 {
+  overflow-wrap: anywhere;
+}
+.admin-shell .admin-card {
+  background: white;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 2px 4px #14332904;
+  overflow: hidden;
+}
+.admin-shell .padded,
+.admin-shell .segments,
+.admin-shell .source-list {
+  padding: 22px 24px;
+}
+.admin-shell .card-title {
+  padding: 20px 23px 18px;
+}
+.admin-shell .card-title small {
+  margin-top: 3px;
+}
+.admin-shell .metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 23px 0;
+  margin-bottom: 22px;
+}
+.admin-shell .metric {
+  display: flex;
+  align-items: start;
+  gap: 14px;
+  padding: 0 22px;
+}
+.admin-shell .metric + .metric {
+  border-left: 1px solid var(--line);
+}
+.admin-shell .metric-icon {
+  background: #eaf4ef;
+  color: #137359;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+}
+.admin-shell .metric-icon svg {
+  width: 21px;
+  stroke-width: 1.7;
+}
+.admin-shell .metric-label {
+  font-size: 13px;
+  color: #435862;
+  font-weight: 550;
+}
+.admin-shell .metric strong {
+  display: block;
+  font-size: 32px;
+  line-height: 1.24;
+  letter-spacing: -0.05em;
+  font-weight: 675;
+  margin: 4px 0;
+}
+.admin-shell .atlas-grid,
+.admin-shell .detail-grid,
+.admin-shell .visual-grid {
+  display: grid;
+  gap: 22px;
+  grid-template-columns: minmax(0, 1.82fr) minmax(330px, 1fr);
+}
+.admin-shell .atlas-grid.lower {
+  align-items: start;
+}
+.admin-shell .atlas-box,
+.admin-shell .area-box,
+.admin-shell .stack,
+.admin-shell .admin-form,
+.admin-shell .area-rows {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.admin-shell .atlas {
+  position: relative;
+  isolation: isolate;
+  min-height: 350px;
+  flex: 1;
+  overflow: hidden;
+  background: #edf2ed;
+  border-block: 1px solid #e3e9e3;
+}
+.admin-shell .map-mount {
+  position: absolute;
+  inset: 0;
+}
+.admin-shell .atlas.tiny {
+  min-height: 240px;
+}
+.admin-shell .atlas .maplibregl-ctrl-top-right {
+  top: 8px;
+  right: 8px;
+}
+.admin-shell .atlas .maplibregl-ctrl-group,
+.admin-shell .atlas-fit {
+  background: white;
+  border: 1px solid #dae2de;
+  box-shadow: 0 1px 6px #142e3710;
+  border-radius: 9px;
+}
+.admin-shell .atlas .maplibregl-ctrl-group button {
+  width: 34px;
+  height: 34px;
+}
+.admin-shell .atlas-fit {
+  position: absolute;
+  top: 96px;
+  right: 18px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+}
+.admin-shell .map-credit {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  padding: 1px 7px;
+  background: #ffffffdd;
+  font-size: 10px;
+  pointer-events: none;
+}
+.admin-shell .atlas-status {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: #fffffff2;
+  padding: 12px 18px;
+  border-radius: 12px;
+  text-align: center;
+  color: var(--note);
+  max-width: 270px;
+  font-size: 13px;
+}
+.admin-shell .atlas .maplibregl-popup {
+  pointer-events: none;
+}
+.admin-shell .atlas .maplibregl-popup-content {
+  border-radius: 10px;
+  box-shadow: 0 4px 15px #14322923;
+  padding: 12px 16px;
+  font-family: inherit;
+}
+.admin-shell .map-key {
+  padding: 16px 22px;
+  gap: 18px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #55636f;
+}
+.admin-shell .map-key button {
+  margin-left: auto;
+}
+.admin-shell .map-key i,
+.admin-shell .status:before {
+  content: "";
+  display: inline-block;
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  background: #44627e;
+  border-radius: 100%;
+}
+.admin-shell .map-key .verified,
+.admin-shell .status.verified:before,
+.admin-shell .status.approved:before,
+.admin-shell .status.georeferenced:before {
+  background: #087757;
+}
+.admin-shell .map-key .conflicting,
+.admin-shell .status.conflicting:before,
+.admin-shell .status.rejected:before {
+  background: #c37130;
+}
+.admin-shell .map-key .inferred,
+.admin-shell .status.inferred:before {
+  background: #92a1ae;
+}
+.admin-shell .area-box .card-title,
+.admin-shell .admin-flex > svg {
+  color: var(--accent);
+}
+.admin-shell .area-box .card-title > div {
+  color: var(--ink);
+}
+.admin-shell .area-rows {
+  padding: 0 13px 5px;
+  flex: 1;
+}
+.admin-shell .area-row {
+  flex: 1;
+  border-radius: 9px;
+  padding: 10px;
+}
+.admin-shell .area-row:hover,
+.admin-shell .area-row.selected,
+.admin-shell .area-buffer:hover,
+.admin-shell .building-row:hover,
+.admin-shell button.line-item:hover,
+.admin-shell .match-options button:hover,
+.admin-shell button.street-line:hover {
+  background: var(--mint);
+}
+.admin-shell .area-row span {
+  font-size: 13px;
+  color: var(--note);
+  font-variant-numeric: tabular-nums;
+}
+.admin-shell .area-row span b {
+  color: var(--accent);
+}
+.admin-shell .area-track {
+  height: 6px;
+  background: #edf1ee;
+  margin: 11px 0 4px;
+  border-radius: 4px;
+}
+.admin-shell .area-track i {
+  display: block;
+  background: #208369;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 4px;
+}
+.admin-shell .area-buffer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  margin: 12px 22px 21px;
+  padding: 15px;
+  background: #f5f8f6;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.admin-shell .area-buffer small {
+  margin-top: 3px;
+}
+.admin-shell p.data-note {
+  font-size: 12px;
+  line-height: 1.56;
+  margin: 13px 0 24px;
+  color: #66756f;
+}
+.admin-shell .stack {
+  gap: 20px;
+}
+.admin-shell .text-link,
+.admin-shell .match-credit a {
+  color: #0b684e;
+  line-height: 1.35;
+  font-size: 13px;
+  font-weight: 610;
+  gap: 4px;
+}
+.admin-shell .text-link svg {
+  width: 15px;
+}
+.admin-shell .text-link:hover,
+.admin-shell .source-row a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.admin-shell .line-item {
+  width: 100%;
+  padding: 13px 0;
+  border-bottom: 1px solid #ebefed;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.admin-shell .line-item b {
+  text-align: right;
+}
+.admin-shell .line-item:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.admin-shell .line-item small {
+  margin-top: 3px;
+}
+.admin-shell .admin-card > .text-link,
+.admin-shell .admin-card > details {
+  margin-top: 18px;
+}
+.admin-shell summary {
+  font-size: 14px;
+  cursor: pointer;
+}
+.admin-shell details[open] summary {
+  margin-bottom: 14px;
+}
+.admin-shell .inline-search,
+.admin-shell .catalog-search {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 22px 15px;
+  padding: 0 13px;
+  background: white;
+}
+.admin-shell .inline-search:focus-within,
+.admin-shell .catalog-search:focus-within {
+  border-color: #498b79;
+  box-shadow: 0 0 0 3px #ddebdf;
+}
+.admin-shell .inline-search svg,
+.admin-shell .catalog-search > svg {
+  width: 18px;
+  color: var(--note);
+}
+.admin-shell .inline-search input,
+.admin-shell .catalog-search input {
+  margin: 0;
+  padding: 9px 0;
+  font-size: 14px;
+  border: 0;
+  outline: none;
+}
+.admin-shell .street-line,
+.admin-shell .source-row,
+.admin-shell .evidence-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 71px 56px 50px 19px;
+  gap: 12px;
+  align-items: center;
+  border-top: 1px solid #edf0ed;
+  padding: 12px 22px;
+  text-align: right;
+  font-size: 13px;
+  width: 100%;
+}
+.admin-shell .street-line span:first-child {
+  text-align: left;
+  font-weight: 540;
+}
+.admin-shell .street-line.captions {
+  color: var(--note);
+  background: #f8faf8;
+  font-size: 12px;
+}
+.admin-shell .street-line svg {
+  color: #71837e;
+  width: 15px;
+}
+.admin-shell .source-row {
+  grid-template-columns: minmax(0, 1fr) auto 24px;
+  text-align: left;
+  padding: 15px 0;
+  overflow-wrap: anywhere;
+}
+.admin-shell .source-row span {
+  color: var(--note);
+}
+.admin-shell .source-list {
+  margin-top: 22px;
+}
+.admin-shell .source-list p {
+  margin: 6px 0 13px;
+}
+.admin-shell .pages {
+  justify-content: flex-end;
+  padding: 13px 21px;
+  gap: 7px;
+  border-top: 1px solid var(--line);
+}
+.admin-shell .pages small {
+  margin-right: 10px;
+}
+.admin-shell .pages button[data-slot] {
+  min-height: 32px;
+  padding: 6px;
+}
+.admin-shell .notice,
+.admin-shell .error-note,
+.admin-shell .saved-toast {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  padding: 30px;
+  font-size: 14px;
+  color: var(--note);
+}
+.admin-shell .error-note {
+  padding: 12px 18px;
+  border: 1px solid #f3ded1;
+  background: #fff6ef;
+  color: #934514;
+  border-radius: 9px;
+  margin: 12px 0;
+}
+.admin-shell .saved-toast {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0d5143;
+  color: #fff;
+  padding: 14px 22px;
+  border-radius: 12px;
+  z-index: 8;
+  white-space: nowrap;
+}
+.admin-shell .catalog-search {
+  margin: 0 0 20px;
+  padding: 8px 10px 8px 18px;
+  border-radius: 13px;
+}
+.admin-shell .catalog-search input {
+  font-size: 16px;
+}
+.admin-shell .catalog-search button {
+  padding: 10px 19px;
+}
+.admin-shell .building-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  text-align: left;
+  border-bottom: 1px solid #ecf0ed;
+  padding: 16px 22px;
+  overflow-wrap: anywhere;
+}
+.admin-shell .row-copy {
+  flex: 1;
+  min-width: 0;
+}
+.admin-shell .row-copy small {
+  margin-top: 4px;
+  font-size: 13px;
+}
+.admin-shell .row-photo {
+  width: 49px;
+  height: 49px;
+  border-radius: 10px;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  background: #eaf2ed;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.admin-shell .row-photos,
+.admin-shell .status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #425a72;
+  white-space: nowrap;
+}
+.admin-shell .row-photos {
+  min-width: 45px;
+  justify-content: flex-end;
+}
+.admin-shell .status {
+  border-radius: 20px;
+  padding: 4px 10px;
+  background: #f0f4f7;
+  font-weight: 580;
+  width: max-content;
+}
+.admin-shell .status:before {
+  width: 6px;
+  height: 6px;
+}
+.admin-shell .status.verified,
+.admin-shell .status.approved,
+.admin-shell .status.georeferenced {
+  color: #08664b;
+  background: #e9f5ee;
+}
+.admin-shell .status.conflicting,
+.admin-shell .status.rejected {
+  color: #a14c1a;
+  background: #fff1e3;
+}
+.admin-shell .review-tag {
+  display: block;
+  font-size: 12px;
+  color: #0b7054;
+  margin-top: 6px;
+}
+.admin-shell .queue-select {
+  margin-bottom: 18px;
+}
+.admin-shell .admin-modal {
+  width: min(580px, calc(100vw - 26px));
+  max-height: 90dvh;
+  border-radius: 18px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.admin-shell .modal-body {
+  padding: 24px;
+}
+.admin-shell .admin-form {
+  gap: 15px;
+  margin-top: 15px;
+}
+.admin-shell .pair,
+.admin-shell .triple {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+.admin-shell .triple {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.admin-shell fieldset,
+.admin-shell label {
+  min-width: 0;
+}
+.admin-shell legend {
+  font-size: 14px;
+  margin-bottom: 12px;
+  font-weight: 620;
+}
+.admin-shell legend svg {
+  width: 17px;
+}
+.admin-shell input:not([hidden]):not([type="checkbox"]),
+.admin-shell select,
+.admin-shell textarea {
+  min-width: 0;
+  color: #192f3e;
+  font-weight: 440;
+  min-height: 41px;
+}
+.admin-shell select,
+.admin-shell textarea {
+  border: 1px solid var(--line);
+  margin-top: 5px;
+  padding: 9px 10px;
+  font-size: 14px;
+  border-radius: 9px;
+  background: white;
+  display: block;
+  width: 100%;
+  resize: vertical;
+}
+.admin-shell .consent {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.admin-shell .consent input {
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+.admin-shell .admin-info {
+  padding: 14px;
+  background: #eff5f1;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.admin-shell .admin-info svg {
+  flex-shrink: 0;
+}
+.admin-shell .match-options button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.admin-shell .match-options {
+  max-height: 200px;
+  overflow: auto;
+}
+.admin-shell .admin-form .inline-search {
+  margin: 0;
+}
+.admin-shell .back {
+  margin-bottom: 22px;
+}
+.admin-shell .heading .status {
+  margin-bottom: 9px;
+}
+.admin-shell .segments {
+  margin-bottom: 20px;
+}
+.admin-shell .segments p {
+  margin: 6px 0;
+}
+.admin-shell .detail-grid,
+.admin-shell .visual-grid {
+  grid-template-columns: minmax(300px, 1fr) minmax(0, 1.45fr);
+  align-items: start;
+}
+.admin-shell .coordinates {
+  color: var(--note);
+  font-size: 12px;
+  margin: 13px 0;
+  flex-wrap: wrap;
+}
+.admin-shell .coordinates svg,
+.admin-shell .admin-info > svg {
+  width: 17px;
+}
+.admin-shell .detail-item,
+.admin-shell .audit-event {
+  padding: 14px 0;
+  border-bottom: 1px solid #e7eeea;
+}
+.admin-shell .detail-item small,
+.admin-shell .audit-event small {
+  margin-top: 3px;
+}
+.admin-shell .audit-event {
+  align-items: start;
+  font-size: 13px;
+}
+.admin-shell .audit-event:last-child {
+  border: 0;
+  padding-bottom: 0;
+}
+.admin-shell .audit-event svg {
+  flex-shrink: 0;
+  color: #739088;
+  width: 17px;
+}
+.admin-shell .actions-wrap,
+.admin-shell .source-chips {
+  flex-wrap: wrap;
+}
+.admin-shell .detail-grid p,
+.admin-shell .visual-grid p,
+.admin-shell .modal-body p {
+  font-size: 13px;
+  margin: 9px 0 13px;
+  overflow-wrap: anywhere;
+}
+.admin-shell .evidence-line {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  text-align: left;
+  overflow-wrap: anywhere;
+  padding: 12px 0;
+}
+.admin-shell .evidence-line .text-link {
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.admin-shell .image-sheet {
+  margin-top: 15px;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--line);
+}
+.admin-shell .reference-image {
+  display: block;
+  margin: 13px 0;
+  width: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #f1f5ef;
+}
+.admin-shell .reference-image img,
+.admin-shell .modal-photo {
+  width: 100%;
+  object-fit: contain;
+  max-height: 400px;
+}
+.admin-shell .modal-photo {
+  max-height: 62vh;
+}
+.admin-shell .source-credit,
+.admin-shell .match-credit {
+  margin: 6px 0 13px;
+  color: var(--note);
+  font-size: 12px;
+}
+.admin-shell .source-credit a {
+  font-size: 12px;
+}
+.admin-shell .drop-area {
+  position: relative;
+  text-align: center;
+  min-height: 145px;
+  border-radius: 13px;
+  border: 1px dashed #889f95;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  color: var(--accent);
+  background: #f4f9f6;
+  margin-bottom: 18px;
+}
+.admin-shell .drop-area input {
+  opacity: 0;
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  height: 100%;
+}
+.admin-shell .query-images {
+  display: flex;
+  gap: 6px;
+  overflow: auto;
+  margin: 8px 0;
+}
+.admin-shell .query-images img {
+  width: 90px;
+  height: 80px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.admin-shell .match-item {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.admin-shell .match-item .building-row {
+  padding: 13px 0;
+}
+.admin-shell .match-credit {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.admin-shell .match-credit img {
+  width: 100px;
+  height: 76px;
+  object-fit: contain;
+}
+.admin-shell .admin-login {
+  width: min(430px, calc(100% - 36px));
+  padding: clamp(65px, 14vh, 160px) 0 50px;
+  margin: auto;
+  text-align: center;
+}
+.admin-shell .admin-login .admin-card {
+  margin: 32px 0 22px;
+  padding: 32px;
+  text-align: left;
+  box-shadow: 0 10px 35px #23332d0a;
+}
+.admin-shell .admin-login h1 {
+  font-size: 28px;
+  margin: 15px 0 8px;
+}
+.admin-shell .admin-login .admin-form {
+  margin-top: 22px;
+}
+.admin-shell .admin-login .admin-card > svg {
+  width: 32px;
+  height: 32px;
+  color: var(--accent);
+  stroke-width: 1.6;
+}
+.admin-shell footer {
+  padding: 25px 0;
+  color: #738282;
+  font-size: 12px;
+  border-top: 1px solid var(--line);
+  margin-top: 35px;
+}
+@media (max-width: 1120px) {
+  .admin-shell .admin-main,
+  .admin-shell .bar-inner {
+    width: calc(100% - 56px);
+  }
+  .admin-shell nav {
+    gap: 17px;
+  }
+  .admin-shell .metric {
+    padding: 0 15px;
+    gap: 10px;
+  }
+  .admin-shell .metric-icon {
+    width: 33px;
+    height: 33px;
+  }
+  .admin-shell .metric-icon svg {
+    width: 18px;
+  }
+  .admin-shell .metric-label {
+    font-size: 12px;
+  }
+  .admin-shell .metric small {
+    font-size: 11px;
+  }
+  .admin-shell .map-key {
+    gap: 10px;
+    padding: 13px;
+  }
+}
+@media (max-width: 915px) {
+  .admin-shell .bar-inner {
+    height: auto;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0;
+    padding-top: 14px;
+  }
+  .admin-shell nav {
+    grid-area: 2/1/3/-1;
+    padding-top: 5px;
+    justify-content: space-between;
+  }
+  .admin-shell nav button {
+    height: 49px;
+  }
+  .admin-shell .atlas-grid,
+  .admin-shell .detail-grid,
+  .admin-shell .visual-grid {
+    grid-template-columns: 1fr;
+  }
+  .admin-shell .metric {
+    gap: 8px;
+    padding: 0 12px;
+  }
+  .admin-shell .metric-icon {
+    display: none;
+  }
+  .admin-shell .metrics {
+    padding: 17px 0;
+  }
+  .admin-shell .heading {
+    flex-wrap: wrap;
+  }
+  .admin-shell .atlas {
+    min-height: 380px;
+  }
+}
+@media (max-width: 640px) {
+  .admin-shell .admin-main,
+  .admin-shell .bar-inner {
+    width: calc(100% - 32px);
+  }
+  .admin-shell .admin-main {
+    padding-top: 24px;
+  }
+  .admin-shell .admin-brand {
+    font-size: 18px;
+    gap: 8px;
+  }
+  .admin-shell .admin-brand span {
+    width: 31px;
+    height: 31px;
+    border-radius: 8px;
+  }
+  .admin-shell .brand-lock > span {
+    font-size: 12px;
+    padding-left: 10px;
+    margin-left: 3px;
+  }
+  .admin-shell .logout span,
+  .admin-shell nav button svg {
+    display: none;
+  }
+  .admin-shell nav {
+    gap: 8px;
+  }
+  .admin-shell nav button {
+    font-size: 12px;
+    gap: 0;
+    height: 44px;
+  }
+  .admin-shell .heading {
+    gap: 14px;
+    margin-bottom: 19px;
+  }
+  .admin-shell .heading p {
+    font-size: 13px;
+  }
+  .admin-shell .heading > button {
+    display: none;
+  }
+  .admin-shell .metrics {
+    grid-template-columns: 1fr 1fr;
+    margin-bottom: 15px;
+    padding: 0;
+  }
+  .admin-shell .metric {
+    padding: 15px 12px;
+    gap: 0;
+  }
+  .admin-shell .metric:nth-child(3) {
+    border-left: 0;
+  }
+  .admin-shell .metric:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+  .admin-shell .metric strong {
+    font-size: 27px;
+    margin: 2px 0;
+  }
+  .admin-shell .metric-label {
+    font-size: 11.5px;
+  }
+  .admin-shell .metric small {
+    font-size: 11px;
+  }
+  .admin-shell .atlas-grid,
+  .admin-shell .stack,
+  .admin-shell .detail-grid,
+  .admin-shell .visual-grid {
+    gap: 15px;
+  }
+  .admin-shell .admin-card {
+    border-radius: 13px;
+  }
+  .admin-shell .card-title,
+  .admin-shell .padded,
+  .admin-shell .segments,
+  .admin-shell .source-list,
+  .admin-shell .modal-body {
+    padding: 16px;
+  }
+  .admin-shell h2,
+  .admin-shell h3 {
+    font-size: 16px;
+  }
+  .admin-shell .atlas {
+    min-height: 320px;
+  }
+  .admin-shell .atlas.tiny {
+    min-height: 210px;
+  }
+  .admin-shell .map-key {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 6px 10px;
+    font-size: 11px;
+  }
+  .admin-shell .map-key button {
+    grid-area: 1/3/3/4;
+    font-size: 12px;
+  }
+  .admin-shell .map-credit {
+    font-size: 9px;
+  }
+  .admin-shell .street-line {
+    padding: 11px 13px;
+    grid-template-columns: minmax(0, 1fr) 46px 34px 34px 14px;
+    gap: 7px;
+    font-size: 12px;
+  }
+  .admin-shell .street-line.captions {
+    font-size: 11px;
+  }
+  .admin-shell .inline-search {
+    margin: 0 13px 13px;
+  }
+  .admin-shell .source-row {
+    grid-template-columns: minmax(0, 1fr) 22px;
+    gap: 5px;
+    text-align: left;
+  }
+  .admin-shell .source-row span {
+    grid-row: 2;
+  }
+  .admin-shell .building-row {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 16px;
+    gap: 7px 10px;
+    padding: 13px;
+  }
+  .admin-shell .row-photo {
+    height: 40px;
+    width: 40px;
+    grid-row: 1/3;
+    align-self: start;
+  }
+  .admin-shell .row-copy small {
+    font-size: 12px;
+  }
+  .admin-shell .row-photos {
+    display: none;
+  }
+  .admin-shell .building-row > svg {
+    grid-column: 3;
+    grid-row: 1/3;
+  }
+  .admin-shell .building-row > .status {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .admin-shell .status {
+    font-size: 11px;
+    padding: 3px 8px;
+  }
+  .admin-shell .pair,
+  .admin-shell .triple {
+    gap: 9px;
+  }
+  .admin-shell .queue-select {
+    display: grid;
+    gap: 6px;
+  }
+  .admin-shell .line-item,
+  .admin-shell .admin-flex,
+  .admin-shell .filterbar {
+    flex-wrap: wrap;
+  }
+  .admin-shell .filterbar {
+    justify-content: flex-end;
+  }
+  .admin-shell .padded .line-item b {
+    overflow-wrap: anywhere;
+  }
+  .admin-shell .evidence-line {
+    grid-template-columns: 1fr 1fr;
+  }
+  .admin-shell .catalog-search {
+    margin-bottom: 14px;
+    padding: 6px 6px 6px 12px;
+  }
+  .admin-shell .catalog-search input {
+    font-size: 15px;
+  }
+  .admin-shell .actions-wrap {
+    gap: 6px;
+  }
+  .admin-shell button[data-slot] {
+    font-size: 12px;
+    padding-inline: 10px;
+  }
+  .admin-shell .admin-login .admin-card {
+    padding: 24px;
+  }
+  .admin-shell footer {
+    flex-wrap: wrap;
+    font-size: 11px;
+  }
+}

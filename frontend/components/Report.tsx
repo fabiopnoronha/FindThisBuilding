@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import dynamic from "next/dynamic";
+const Contribute = dynamic(() => import("./Contribute"));
 import {
   Check,
   ChevronRight,
@@ -218,6 +220,8 @@ export default function Report({
             </a>
           </Button>
         </div>
+        {s.confirmed === c.building_id &&
+          s.media.some((m) => m.contributable) && <Contribute s={s} />}
       </article>
       {s.candidates.length > 1 && (
         <section className="panel">

@@ -33,3 +33,8 @@ Verification requires an exact indexed building name, street and number supporte
 `evaluation/run.py` uses the public REST API. Each variant starts a fresh private case, sends only its inputs and deletes the case afterward. Evaluation labels and reference links live in `evaluation/cases.json` and are never used as a search seed. Place authorized screenshots in `evaluation/private/<case-id>/`. This directory is ignored by Git and excluded from the container. Missing media is reported as skipped.
 
 Add new labeled cases using the same schema. Use `--mode deep` to exercise additional discovery. Budget for calls on a configured server. Optional `--metrics` reports Top-1 and Top-3 with accepted aliases plus street, number, city and state, exact address including district, number accuracy, wrong conclusive outputs as a fraction of runs, abstention, mean duration and estimated cost. Calibration bins compare mean heuristic confidence with observed correctness among ranked candidates. Keep variants of one advertisement together in dataset splits. A single advertisement with several variants cannot establish general accuracy.
+
+
+## Reference evidence
+
+The reference database corroborates normalized entrance numbers and streets against apartment census observations within the spatial tolerance, checks vertical residential use and requires a reliable named municipal reference or agreement with the named postal record. Contradictory names, ambiguous links and weak spatial evidence require review. Building-level verification alone cannot identify an advertisement. ResNet-50 cosine values rank eligible image families. Renderings, view-from-apartment photographs and aerial contexts cannot establish identity. User feedback enters a separate queue.

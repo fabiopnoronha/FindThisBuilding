@@ -6,9 +6,13 @@ Identify the name and street address of a building from an advertisement, descri
 
 The browser can combine multiple public links, media and optional clues in the same investigation. **Adicionar pistas** includes a search radius. Choose **Busca rápida**, **Busca profunda** or **Investigação avançada**. Check the investigation history from the same browser. Use **Exportar JSON** for downstream processing and **Excluir** to remove the investigation.
 
+## São Paulo reference database
+
+Docker applies migrations and seeds every street in the available sources for five project neighborhoods and their 250 m buffers. Set an independent, random `REFERENCE_ADMIN_TOKEN` of at least 24 characters in `.env` and open [the internal catalog](http://localhost:3000/admin). See [the operator guide](REFERENCE_DATABASE.md), [data credits](backend/data/reference/NOTICE.md) and [pilot results](IMPLEMENTATION_STATUS.md). The catalog preserves alternate entrances, source evidence and human corrections. A building identity in the catalog and a match to a new advertisement have separate verification requirements.
+
 ## What works locally
 
-- A real municipal index with 876 distinct address keys in the Jardim Paulista district, local landmarks and a MapLibre parcel layer. The index is incomplete. Its coordinates are approximate lot centers.
+- A persistent building index that extends the original 876-address catalog with municipal and census evidence across five neighborhoods. Local maps use public roads, parcels and building outlines. The recorded coordinate precision varies by source.
 - Brazilian text normalization, public page metadata extraction when allowed, Tesseract OCR, PDF reading, FFmpeg video sampling, image comparison, distance checks and explainable ranking of up to five candidates.
 - FastAPI, persistent SQLite storage, a Next.js static frontend, an installable manifest with a text/URL share target and separate private investigation history.
 
@@ -26,6 +30,7 @@ uv pip install -r backend/requirements.txt pytest ruff
 npm --prefix frontend ci
 npm --prefix frontend run build
 .venv/bin/alembic -c backend/alembic.ini upgrade head
+(cd backend && ../.venv/bin/python -m app.reference seed)
 .venv/bin/uvicorn app.main:app --app-dir backend --port 3000 --no-access-log
 ```
 

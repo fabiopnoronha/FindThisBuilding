@@ -73,7 +73,7 @@ export interface Investigation {
   confirmed?: string;
   result: Candidate | null;
   candidates: Candidate[];
-  media: { key: string; ocr: string }[];
+  media: { key: string; ocr: string; contributable?: boolean }[];
   queries: { provider: string; query: string; results: number }[];
   processing_time_seconds: number;
   research_cost: number;

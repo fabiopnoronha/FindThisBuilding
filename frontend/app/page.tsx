@@ -695,6 +695,9 @@ export default function Home() {
                 da configuração, provedores externos podem receber textos,
                 imagens e áudio. Você pode excluir as pesquisas no histórico.
               </p>
+              <a className="link" href="/admin">
+                <Building2 /> Acervo de referência · Acesso interno
+              </a>
             </div>
           )}
           {modal === "Localização" && (

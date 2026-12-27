@@ -42,3 +42,8 @@ There are no private directory API contracts, public company registry connector,
 Only import reviewed facts and photographs you have permission to redistribute. Keep a separate folder outside the repository. Create a JSON array of records with `name`, `street`, `number` (string), `city`, `state`, `country`, `sources` (public URLs) and `verified_on` (ISO date). Optional fields include aliases, neighborhood, postal_code, latitude, longitude, developer, builder, architect, year, floors, area_min, area_max, amenities, absent and architecture. The `photos` array accepts relative filenames within that folder. Photos require `image_credit` and `redistribution_allowed: true`.
 
 With the migrated database configured, run `cd backend` and `python -m app.library /path/to/records.json` from the virtual environment, then restart the service. Files are normalized to JPEG and compared by local embeddings and keypoints. Keep the database and reference folder together when moving deployments. There is no bundled rights-cleared image collection. Remove revoked images from storage and the reviewed record together.
+
+
+## Residential reference data
+
+See the [source register](backend/data/reference/sources.yaml), [layer licenses and credits](backend/data/reference/NOTICE.md) and [operator guide](REFERENCE_DATABASE.md). The five-area pilot uses pinned public extracts of municipal IPTU, GeoSampa parcels, IBGE CNEFE, postal records, OSM streets and footprints, reconstructed neighborhood polygons and optional GeoSampa orthophotos. Direct city services and Wikimedia were inaccessible during this build. Street View is link-only unless the optional official viewer is enabled. The stored positions come from independent sources.
