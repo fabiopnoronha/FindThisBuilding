@@ -1219,3 +1219,36 @@
     font-size: 11px;
   }
 }
+
+.admin-shell .street-downloads,
+.admin-shell .street-downloads > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.admin-shell .street-downloads {
+  padding: 15px 20px;
+  border-top: 1px solid #edf0ed;
+  font-size: 12px;
+  color: var(--note);
+}
+.admin-shell .street-downloads > div {
+  margin-right: auto;
+  gap: 5px;
+}
+.admin-shell .street-downloads a {
+  font-size: 12px;
+}
+.admin-shell .segments details {
+  margin-top: 10px;
+}
+.admin-shell .road-record {
+  font-size: 13px;
+  margin: 10px 0;
+  border-left: 2px solid #b6d5c8;
+  padding: 4px 14px;
+}
+.admin-shell .road-record small {
+  display: block;
+}

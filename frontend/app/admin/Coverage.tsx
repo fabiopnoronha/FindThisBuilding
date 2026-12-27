@@ -12,10 +12,12 @@ import {
   ArrowUpRight,
   Layers3,
   ExternalLink,
+  Download,
 } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import {
   call,
+  root,
   fmt,
   Filters,
   Marker,
@@ -130,6 +132,22 @@ function Streets({
         </button>
       ))}
       <Pages total={data.length} offset={offset} set={set} size={7} />
+      <div className="street-downloads">
+        <div>
+          <Download size={15} /> Todas as vias
+        </div>
+        {["json", "geojson", "csv"].map((ext) => (
+          <a
+            key={ext}
+            href={root + "/streets/export?format=" + ext}
+            className="text-link"
+            download
+            aria-label={"Baixar todas as vias em " + ext.toUpperCase()}
+          >
+            {ext.toUpperCase()}
+          </a>
+        ))}
+      </div>
     </div>
   );
 }

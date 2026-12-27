@@ -28,6 +28,7 @@ def act(client, bid, action, **kwargs):
 def test_secure_by_default_and_cookie(client, monkeypatch):
     token = client.headers.pop("X-Reference-Token")
     assert client.get(API + "/coverage").status_code == 401
+    assert client.get(API + "/streets/export").status_code == 401
     assert client.post(API + "/session", json={"token": "wrong"}).status_code == 401
     assert (
         client.post(
@@ -64,6 +65,8 @@ def test_read_models_and_filters(buildings, client):
     assert client.get(API + "/boundaries").json()["type"] == "FeatureCollection"
     assert len(client.get(API + "/layers/roads").json()["features"]) > 1000
     assert client.get(API + "/layers/no").status_code == 404
+    assert client.get(API + "/streets/export?format=zip").status_code == 422
+    assert client.get(API + "/streets/export?scope=empty").status_code == 409
     assert len(client.get(API + "/map").json()["points"]) == 2
     assert client.get(API + "/buildings?q=torre+de+teste").json()["total"] == 1
     assert client.get(API + "/buildings?street=R.+dos+Testes").json()["total"] == 2

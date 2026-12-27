@@ -7,6 +7,7 @@ from pathlib import Path
 from ..config import MAX_BYTES
 from ..db import Session
 from .catalog import Filters, browse, stats
+from .exports import FORMATS, street_export
 from .geography import Scope
 from .images import Photo, add_image
 from .imports import SOURCES, import_file
@@ -85,6 +86,12 @@ def run():
     commons.add_argument("--radius", type=int, default=150)
     commons.add_argument("--page-id", type=int)
     commons.add_argument("--grant", type=Path)
+    roads = commands.add_parser(
+        "streets",
+        help="Export all public street data as JSON, road geometry as GeoJSON, or a CSV summary",
+    )
+    roads.add_argument("output", type=Path)
+    roads.add_argument("--scope", default="br-sp-3550308")
     coverage = commands.add_parser("stats")
     coverage.add_argument("--streets", action="store_true")
     cleanup = commands.add_parser(
@@ -145,6 +152,15 @@ def run():
                 if args.images
                 else browse(db, filters)
             )
+    if args.command == "streets":
+        fmt = args.output.suffix.lower().lstrip(".")
+        if fmt not in FORMATS:
+            raise ValueError("Use .csv, .json or .geojson")
+        with Session() as db:
+            data = street_export(db, args.scope, fmt)
+        with args.output.open("xb") as dest:
+            dest.write(data)
+        return {"file": str(args.output), "bytes": len(data)}
     if args.command == "stats":
         with Session() as db:
             result = stats(db)

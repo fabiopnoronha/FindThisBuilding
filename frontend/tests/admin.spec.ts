@@ -83,6 +83,13 @@ test("browse streets and abstain when the visual catalog has no matching photos"
   await page.goto("/admin");
   const street = page.locator(".street-box button.street-line").first();
   await expect(street).toBeVisible({ timeout: 20000 });
+  const download = page.waitForEvent("download");
+  await page
+    .getByRole("link", { name: "Baixar todas as vias em JSON", exact: true })
+    .click();
+  expect((await download).suggestedFilename()).toBe(
+    "streets-br-sp-3550308.json",
+  );
   const label = await street.locator("span").first().innerText();
   await page.getByLabel("Buscar logradouro").fill(label);
   await street.click();
@@ -99,13 +106,11 @@ test("browse streets and abstain when the visual catalog has no matching photos"
     ctx.fillRect(0, 0, 320, 260);
     return c.toDataURL().split(",")[1];
   });
-  await page
-    .getByLabel("Escolher fotos")
-    .setInputFiles({
-      name: "test.png",
-      mimeType: "image/png",
-      buffer: Buffer.from(data, "base64"),
-    });
+  await page.getByLabel("Escolher fotos").setInputFiles({
+    name: "test.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(data, "base64"),
+  });
   await page.getByRole("button", { name: "Comparar fotos" }).click();
   await expect(
     page.getByText("Evidência insuficiente", { exact: true }),

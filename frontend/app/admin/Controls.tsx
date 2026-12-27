@@ -424,6 +424,19 @@ export function Directory({
       postal_segment?: string;
       postal_neighborhood?: string;
       codlogs: string[];
+      variants: string[];
+      points: [number, number][];
+      municipal?: {
+        raw: string;
+        codlog?: string;
+        source_file: string;
+        distinct_numbers: number;
+        parcel_located_numbers: number;
+        inside: string[];
+        buffer: string[];
+        odd?: [number, number];
+        even?: [number, number];
+      }[];
     }[]
   >([]);
   useEffect(() => {
@@ -511,6 +524,51 @@ export function Directory({
               {s.codlogs.length > 0 && " · CODLOG " + s.codlogs.join(", ")}
             </p>
           ))}
+          {segments.some((s) => s.municipal?.length) && (
+            <details>
+              <summary>
+                Numeração observada · Prefeitura de São Paulo, 2022
+              </summary>
+              <small>
+                Os intervalos resumem números publicados em cada trecho. Podem
+                ter lacunas e não definem os limites oficiais.
+              </small>
+              {segments.flatMap((s, i) =>
+                s.municipal?.map((m, j) => (
+                  <div key={i + "-" + j} className="road-record">
+                    <strong>{m.raw}</strong>
+                    {s.cep && (
+                      <span>
+                        {" "}
+                        · CEP {s.cep.replace(/^(\d{5})(\d{3})$/, "$1-$2")}
+                      </span>
+                    )}
+                    {m.codlog && <span> · CODLOG {m.codlog}</span>}
+                    <p>
+                      {m.distinct_numbers} números distintos ·{" "}
+                      {m.parcel_located_numbers} localizados por lote
+                    </p>
+                    {(m.odd || m.even) && (
+                      <p>
+                        {[
+                          m.odd && "Ímpares " + m.odd.join("–"),
+                          m.even && "Pares " + m.even.join("–"),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    )}
+                    {m.inside.length > 0 && (
+                      <small>Área de projeto · {m.inside.join(", ")}</small>
+                    )}
+                    {m.buffer.length > 0 && (
+                      <small>Faixa externa · {m.buffer.join(", ")}</small>
+                    )}
+                  </div>
+                )),
+              )}
+            </details>
+          )}
           {ways.length > 0 && (
             <details>
               <summary>Detalhes dos trechos · OpenStreetMap</summary>
@@ -524,8 +582,21 @@ export function Directory({
                   >
                     {w.attributes.name}
                   </a>
-                  {w.attributes.alternative_name &&
-                    " · " + w.attributes.alternative_name}
+                  {[
+                    w.attributes.alternative_name,
+                    w.attributes.alternative_name_2,
+                    w.attributes.alternative_name_3,
+                    w.attributes.reference,
+                  ]
+                    .filter(Boolean)
+                    .map((v, i) => (
+                      <span key={i}> · {v}</span>
+                    ))}
+                  {w.attributes.maxspeed &&
+                    " · Velocidade " + w.attributes.maxspeed}
+                  {w.attributes.maxspeed_hgv &&
+                    " · Pesados " + w.attributes.maxspeed_hgv}
+                  {w.attributes.bridge === "yes" && " · Elevada"}
                   {w.attributes.oneway === "yes" && " · Mão única"}
                   {w.attributes.lanes && " · Faixas " + w.attributes.lanes}
                   {w.attributes.length_m &&

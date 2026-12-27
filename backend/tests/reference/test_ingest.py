@@ -332,11 +332,48 @@ def test_projected_gpkg(tmp_path):
 
 
 def test_pilot_dataset_is_complete_for_manifest_and_repeatable():
+    import csv
+    import io
+
+    from app.reference.exports import street_export
+
     result = seed_pilot()
     assert seed_pilot()["cached"]
     assert result["created"] > 2000
     with Session() as db:
         info = stats(db)
+        data = json.loads(street_export(db, "br-sp-3550308", "json"))
+        assert len(data["streets"]) == len(info["streets"])
+        observed = sum(
+            len(segment.get("municipal", []))
+            for road in data["streets"]
+            for segment in road["segments"]
+        )
+        assert observed == sum(1 for _ in read_rows("municipal_streets"))
+        assert len(data["ways"]["features"]) == info["street_ways"]
+        assert (
+            sum(
+                1
+                for way in data["ways"]["features"]
+                if way["properties"]["street_id"] is None
+            )
+            == info["unnamed_street_ways"]
+        )
+        features = json.loads(street_export(db, "br-sp-3550308", "geojson"))
+        assert (
+            features["features"] == data["ways"]["features"] and features["attribution"]
+        )
+        csv_text = street_export(db, "br-sp-3550308", "csv").decode("utf-8-sig")
+        assert len(list(csv.DictReader(io.StringIO(csv_text), delimiter=";"))) == len(
+            data["streets"]
+        )
+        assert (
+            info["with_footprint"] > 0 and info["with_footprint"] < info["with_parcel"]
+        )
+        assert (
+            db.query(s.Evidence).filter_by(field="footprint", status="verified").count()
+            == 0
+        )
         assert (
             info["inside"]["buildings"] + info["buffer_only"]["buildings"]
             == info["buildings"]

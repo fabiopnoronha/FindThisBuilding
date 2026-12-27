@@ -41,6 +41,7 @@ from .catalog import (
     project_building,
     stats,
 )
+from .exports import FORMATS, Format, street_export
 from .geography import REFERENCE_DATA
 from .images import PERSPECTIVES, Photo, add_image
 from .integration import refresh
@@ -223,6 +224,26 @@ def buildings(f: Filters = Depends(filters)):
 def points(f: Filters = Depends(filters)):
     with Session() as db:
         return map_data(db, f)
+
+
+@private.get("/streets/export", response_class=Response)
+def export_streets(
+    format: Format = "json",
+    scope: str = Query("br-sp-3550308", pattern=r"^[A-Za-z0-9_-]{1,80}$"),
+):
+    with Session() as db:
+        try:
+            payload = street_export(db, scope, format)
+        except ValueError:
+            raise HTTPException(409, "O acervo não permite esta exportação.")
+    return Response(
+        payload,
+        media_type=FORMATS[format],
+        headers={
+            "Content-Disposition": f'attachment; filename="streets-{scope}.{format}"',
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @private.get("/streets")
