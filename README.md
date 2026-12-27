@@ -8,7 +8,7 @@ The browser can combine multiple public links, media and optional clues in the s
 
 ## São Paulo reference database
 
-Docker applies migrations and seeds every street in the available sources for five project neighborhoods and their 250 m buffers. Set an independent, random `REFERENCE_ADMIN_TOKEN` of at least 24 characters in `.env` and open [the internal catalog](http://localhost:3000/admin). See [the operator guide](REFERENCE_DATABASE.md), [data credits](backend/data/reference/NOTICE.md) and [pilot results](IMPLEMENTATION_STATUS.md). The catalog preserves alternate entrances, source evidence and human corrections. A building identity in the catalog and a match to a new advertisement have separate verification requirements.
+Docker applies migrations and seeds every street in the available sources for five project neighborhoods and their 250 m buffers. Set an independent, random `REFERENCE_ADMIN_TOKEN` of at least 24 characters in `.env` and open [the internal catalog](http://localhost:3000/admin). Open **Cobertura** to download the street catalog in JSON, CSV or GeoJSON. The optional vision build can index licensed photographs. See [the operator guide](REFERENCE_DATABASE.md), [data credits](backend/data/reference/NOTICE.md) and [pilot results](IMPLEMENTATION_STATUS.md). The catalog preserves alternate entrances, source evidence and human corrections. A building identity in the catalog and a match to a new advertisement have separate verification requirements.
 
 ## What works locally
 
@@ -22,7 +22,7 @@ This application only identifies buildings. The [Jardins watchlist](https://gith
 
 ## Development
 
-Use Python 3.12, Node 22+, FFmpeg, Tesseract with English and optionally Portuguese data, and DejaVu fonts for tests. The commands below assume a POSIX shell and `uv`. See [deployment](DEPLOYMENT.md) for Docker Desktop, Windows, VS Code, GitHub, PostgreSQL and AWS.
+Use Python 3.12, Node 22.13+, FFmpeg, Tesseract with English and optionally Portuguese data, and DejaVu fonts for tests. The commands below assume a POSIX shell and `uv`. See [deployment](DEPLOYMENT.md) for Docker Desktop, Windows, VS Code, GitHub, PostgreSQL and AWS.
 
 ```sh
 uv venv --python 3.12
@@ -34,7 +34,7 @@ npm --prefix frontend run build
 .venv/bin/uvicorn app.main:app --app-dir backend --port 3000 --no-access-log
 ```
 
-Run the following checks from a second shell. Use a local disposable database and no paid credentials for browser tests. The server must already be running for Playwright and the evaluator.
+Run the following checks from a second shell. Use a local disposable database and no paid credentials for browser tests. The server must already be running for Playwright and the evaluator. Set the same disposable REFERENCE_ADMIN_TOKEN on the server and Playwright processes for administrator flows. These tests are skipped if the variable is absent. Install backend/requirements-reference.txt for the optional GeoPackage and S3 checks.
 
 ```sh
 (cd backend && ../.venv/bin/python -m pytest -q)

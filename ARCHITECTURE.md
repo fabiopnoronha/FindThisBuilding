@@ -1,6 +1,6 @@
 # Architecture
 
-One container runs one Uvicorn process. A static Next.js App Router export, React, Tailwind, a shadcn-style Radix Slot button and MapLibre run in the browser. FastAPI hosts the export and REST API on the same origin. The browser polls persisted stages and shows genuine partial results. All provider keys stay server-side.
+One container runs one Uvicorn process. A static Next.js App Router export, React, Tailwind, a shadcn-style Radix Slot button and MapLibre run in the browser. FastAPI hosts the export and REST API on the same origin. The browser polls persisted stages and shows genuine partial results. Private provider keys stay server-side. The optional interactive Street View viewer uses a separate, website-restricted browser key delivered to authenticated reviewers.
 
 ## Investigation path
 
@@ -9,7 +9,7 @@ One container runs one Uvicorn process. A static Next.js App Router export, Reac
 3. `clues.py` normalizes Portuguese passages. `providers.py` isolates structured model analysis and search behind Analyst and Search protocols. The tools available to the research model are limited to public search. The extraction model has no tools. Explicit text must quote an input span. Visual model findings are inferred.
 4. `media.py` verifies signatures, reduces resolution, decodes pages, samples scene changes and periodic frames, runs OCR and computes perceptual hashes and HOG/HSV vectors. FFmpeg uses file-only protocols, a MOV-family demuxer and process timeouts. Private files use content hashes under the case UUID.
 5. `research.py` first checks local candidates, then enriches available evidence. It batches independent searches, limits discovery pages, normalizes source URLs, suppresses duplicates and refines queries for leading candidates. `ranking.py` resolves stable address keys and accounts for supporting, unknown and contradictory evidence.
-6. `library.py` indexes explicitly reviewed photos and reference facts. Only the operator imports material for redistribution. A user confirmation records a decision and may update the review time of an existing public record. It never promotes a scraped record or a private photograph.
+6. `library.py` indexes explicitly reviewed photos and reference facts. The original operator import refuses to replace a managed reference identity. A user confirmation records a private decision and a feedback item for an existing public identity. A case upload can enter review only through a separate consent action.
 7. `db.py` uses SQLite or PostgreSQL with SQLAlchemy JSON columns. The PostGIS image supplies a compatible PostgreSQL service. Geographic distance currently runs in Python. Alembic owns schema revisions. Private cached search responses, observations and API usage are deleted with a case. Expiry is measured from the most recent saved update and checked hourly.
 
 ## Extension points
@@ -18,3 +18,15 @@ One container runs one Uvicorn process. A static Next.js App Router export, Reac
 - Each city can supply a reviewed catalog and a place index. Address keys include country, state and city. Replace the default locale-specific parser, postal resolver, search language and map layer for other countries. The current defaults assume São Paulo and Brazilian Portuguese.
 - To scale workers, replace the in-process queue and startup interruption logic together. Add distributed leases, per-tenant authorization and an object store before running multiple replicas. A process-local rate limiter and SQLite volume are for small private deployments.
 - The browser never caches API records in the service worker. A share target accepts text and URLs through a GET navigation. The app clears that query in the browser. Disable query logging on upstream proxies to avoid retaining private shared links.
+
+
+## Reference catalog
+
+The reference package extends `Building` in the existing database. Existing UUIDs and the original JSON payload remain compatible. Revision 002 adds searchable columns, optimistic locking and relational evidence. Revision 003 stores road geometry and original navigation attributes. Both SQLite and PostgreSQL enforce foreign keys. When PostGIS is present at migration time, GiST expression indexes cover building locations, shapes and roads. The portable spatial pipeline reprojects with pyproj and uses Shapely for planar intersections and metric buffers.
+
+- `prepare.py`, `municipal.py`, `roads.py` and `footprints.py` convert pinned files into attributed, building-level evidence. They never ingest the watchlist or evaluation fixture. `frontend/reference-tiles.mjs` builds the local vector tiles.
+- `discovery.py` and `imports.py` emit the same candidate structure. `resolution.py` resolves it against source anchors, canonical addresses, names, geometry and prior identities. `ingest.py` attaches source records, typed evidence and memberships transactionally. Reruns use digests. A failed import retains a run summary. Conflicting observations reach a review queue.
+- `reviews.py` records before/after snapshots, human locks, canonical redirects, reversible splits and approval decisions. `integration.py` refreshes the investigator's in-memory index on startup and review. Restart after a separate CLI ingestion process. A verified directory entry is independent of verification of an advertisement.
+- `images.py` distinguishes an asset from the licensed claim connecting that asset to a particular building. Multiple claims may share one hash and family. `registry.py` checks the acquisition grant, current source grant, file grant, validity and required purpose. `storage.py` uses a private filesystem or S3 store. `maintenance.py` handles withdrawal and `audit.py` verifies restored data. No ordinary case upload goes to the shared store automatically.
+- `vision.py` stages embeddings, checks eligibility again before publishing and changes the active encoder transactionally. `retrieval.py` scores compatible vectors with exact cosine similarity grouped by building and perspective. The exact FAISS index is constructed in memory, with persistent vectors stored in SQL. Memory and scoring grow with the number of eligible images. Benchmark filtered retrieval and partitioning before scaling to citywide volumes.
+- `api.py` exposes the internal reference endpoints. `frontend/app/admin` uses the same FastAPI origin, MapLibre and first-party vector tiles. The optional Street View component loads Google's interactive API after reviewer action. The app stores neither Google pixels nor features extracted from them.

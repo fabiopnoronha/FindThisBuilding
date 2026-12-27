@@ -2,19 +2,19 @@
 
 ## Reference database v1
 
-The [reference module](REFERENCE_DATABASE.md) extends the existing database and investigator. The first clean import produced 3,268 candidate building records, 2,120 corroborated street and number pairs, 2,807 municipal parcels, 594 unambiguous inferred footprint associations, 750 normalized street keys and 2,743 road sections. Every available street is eligible. Of the building records, 2,184 are inside project boundaries and 1,084 are buffer-only. The 457 documentary verifications include 293 distinct buildings inside and 164 outside. None received human verification.
+The [reference module](REFERENCE_DATABASE.md) extends the existing database and investigator. The first clean import produced 3,268 candidate building records, 2,120 corroborated street and number pairs, 2,807 municipal parcels, 594 unambiguous inferred footprint associations, 750 normalized street keys and 2,743 road sections. Every available street is eligible. Of the building records, 2,184 are inside project boundaries and 1,084 are buffer-only. The 457 documentary verifications include 293 distinct buildings inside and 164 outside. None received human verification. The public street downloads cover all 750 normalized street keys and include 584 unnamed road sections in the JSON and GeoJSON network. They include no investigation media or user corrections.
 
 | Project neighborhood | Inside | Documentarily verified | Aerial contexts |
 | --- | ---: | ---: | ---: |
 | Cerqueira César | 365 | 43 | 0 |
-| Itaim Bibi | 481 | 81 | 239 |
+| Itaim Bibi | 481 | 81 | 255 |
 | Jardim América | 13 | 1 | 0 |
 | Jardim Paulista | 980 | 102 | 47 |
-| Vila Nova Conceição | 348 | 67 | 0 |
+| Vila Nova Conceição | 348 | 67 | 2 |
 
-Project memberships overlap. The target of 50 verified buildings per neighborhood remains open for Cerqueira César and Jardim América. The optional imagery import produced 312 georeferenced parcel crops including 26 in the buffer, each indexed with frozen ResNet-50 on CPU. No ground-level or common-area photos were authorized. The target of 1,250 independent reference photographs remains open. A matching aerial query correctly abstained. No recognition accuracy is claimed.
+Project memberships overlap. The target of 50 verified buildings per neighborhood remains open for Cerqueira César and Jardim América. The optional imagery import produced 351 aerial parcel crops including 47 in the buffer, each indexed with frozen ResNet-50 on CPU. The 39 false-color infrared contexts use the estimated alignment of a single municipal grid sheet. [Coverage and index counts](docs/reference/pilot-v1.json) distinguish direct and contextual photo categories. No ground-level or common-area photos were authorized. The target of 1,250 independent reference photographs remains open. A matching aerial query correctly abstained. No recognition accuracy is claimed. A second clean build reproduced the same coverage and index counts. The audit checked 1,203 objects linked to image records and all 351 embeddings. The standalone archive adds 10 remaining pinned source tiles and includes original license notices. It was prepared separately from the working database.
 
-The local checks included 74 passing backend tests, 8 desktop and mobile browser workflows, a Next.js production build, SQLite, PostgreSQL 16 with PostGIS 3.5, reversible migration tests and an optional vision image build. Access to some live providers was blocked. Wikimedia and S3 integration tests do not establish live access. The optional Google panorama viewer needs a restricted browser key.
+The local checks included 80 passing backend tests, 8 desktop and mobile browser workflows, a Next.js production build, SQLite, PostgreSQL 16 with PostGIS 3.5, reversible migration tests and an optional vision image build. Access to some live providers was blocked. Wikimedia and S3 integration tests do not establish live access. The optional Google panorama viewer needs a restricted browser key.
 
 ## Original application baseline
 
@@ -46,6 +46,6 @@ The expected building names, address and reference URLs are confined to `evaluat
 ## Unverified and incomplete
 
 - Live OpenAI analysis, transcription and web search, Brave, Tavily, external geocoders, postal providers and Google Cloud Vision need authorized network access and applicable credentials. No paid provider success is claimed. The generic public HTML reader cannot guarantee extraction on any named platform. Instagram access was unavailable during evaluation.
-- The municipal catalog does not cover the entire city. Parcel centers are approximate. Direct company registry and live municipal connectors are absent. No licensed photo set is bundled. Text concepts use a controlled vocabulary and fuzzy similarity. There is no pretrained dense semantic or OpenCLIP model. The application cannot establish every inter-site provenance relationship.
+- The municipal catalog does not cover the entire city. Parcel centers are approximate. Direct company registry and live municipal connectors are absent. The Git repository contains manifests for the licensed aerial extracts. No licensed ground-level collection is bundled. Text concepts use a controlled vocabulary and fuzzy similarity. There is no pretrained dense semantic or OpenCLIP model. The application cannot establish every inter-site provenance relationship.
 - The engine keeps unreviewed web findings private. Only indexed public facts and explicitly reviewed reference imports enter the shared knowledge base. The single-user token does not provide separate authenticated tenants. The in-process queue, decoder isolation, retention and budget estimates require production review.
 - Physical Android/iPhone sharing, Windows Docker Desktop and AWS rollout remain unverified. See ROADMAP.md. Start the next session by supplying authorized screenshots under `evaluation/private/reel-01/` and running the black-box evaluation. Preserve the distinction between an independently verified result, a likely match and a user's decision.

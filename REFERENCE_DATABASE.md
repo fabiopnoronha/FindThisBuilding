@@ -101,3 +101,69 @@ This fictitious input illustrates the schema. Keep it out of the live catalog.
 ```
 
 Include historical names, commercial names, prior streets, separated entrances and tower names as explicit fields. A `link_to` must refer to a known building. Limit imports to public building-level information. Never import appraisals, unit lists, household or owner details. Third-party importers cannot assign a verified status. Use **Revisão** to correct the primary address, resolve conflicts, merge duplicate identities or split a previous merge. Every operation requires a reason and current revision. An earlier source is retained with a reversible canonical redirect. Manually locked values outrank subsequent imports.
+
+
+## Authorized image workflow
+
+The first release contains checksums and source URLs in Git. The optional `orthophotos` command gets the imagery and puts it in private storage. The two published extracts are independently resumable.
+
+```sh
+python -m app.reference orthophotos /private/cache --layer geosampa-ortho
+python -m app.reference orthophotos /private/cache --layer geosampa-irgb
+python -m app.reference orthophotos /private/cache --offline
+```
+
+The RGB extract has 104 north-up PNG tiles. The infrared extract has 56 overlapping JPEG tiles of sheet 3316-113. The 2020 grid polygon is in SIRGAS 2000 / UTM 23S. Its bounding box midpoint anchors a north-up 5,586 × 6,033 pixel raster at 10 cm per pixel. The importer uses each tile's pixel offsets. This inferred registration was checked against parcel boundaries and road centerlines. It is suitable for context only. False-color infrared imagery must never be used to infer façade colors. Both adapters require coverage of the **whole** lot plus a five-meter margin and skip construction years known to postdate the flight. The flight year does not establish the current appearance of any building.
+
+For permitted ground-level images, supply a UTF-8 JSON array with one manifest entry per original. Replace the placeholders below with real authorization records. Enable individual rights only when documented. Use a separate manifest for each independent submission and keep it outside the checkout. Files are resolved below the manifest directory. A frame group is a stable ID shared by all frames from the same recording.
+
+```json
+[
+  {
+    "file": "images/entrance.jpg",
+    "building_id": "<existing UUID>",
+    "metadata": {
+      "source_id": "operator",
+      "category": "building_entrance",
+      "rights": {
+        "license": "<specific license or agreement>",
+        "credit": "<required attribution>",
+        "evidence": "<grant record reference>",
+        "store_image": true,
+        "derivatives": true,
+        "display": true,
+        "machine_learning": false,
+        "commercial": false,
+        "redistribute": false
+      }
+    }
+  }
+]
+```
+
+1. Review the underlying license, contact, dates and permitted uses. Use `operator` for direct contributions or `feed` for licensed imagery. Optional metadata includes `captured_on`, `page_url`, `original_url`, `latitude`, `longitude`, `heading`, `tower_id`, `media_group` and a Unix expiry time in `rights.expires_at`. Unknown or missing rights never enable extra uses.
+2. Avoid people, readable vehicle registrations and private-unit details. The importer keeps the authorized original private and applies orientation correction and face masks to display and model derivatives. The local face detector can miss faces. Provide `masks` as rectangles with normalized `left`, `top`, `right` and `bottom` after orientation, including for license plates. If the original cannot be retained, redact before upload. Never put originals in the Git repository.
+3. Run `python -m app.reference photos /private/collection/manifest.json` or add photos on the building page. Storage uses SHA-256 object names. pHash and geometric keypoints identify likely copies. Correct the category and inspect the image, identity, rights, exposure, sharpness and privacy masks before approval. Pending items are excluded from visual search.
+4. User confirmation creates a review lead for an indexed identity. A separately consented contribution of an original uploaded still creates an independent, pending reference. Deleting a case removes its private files and clears the case ID on the retained feedback record. Withdraw the separately licensed copy through the review queue and purge it if necessary. Model output cannot approve a photo.
+5. To research possible nearby photos, configure a monitored `WIKIMEDIA_CONTACT`. Run `python -m app.reference commons BUILDING_UUID --radius 150`. Verify the subject, license and credit on the file page. Pass `--page-id ID --grant /private/grant.json` with the metadata object above, source `commons`, exact credit, page URL and original URL. The importer rechecks the Commons file record and supported license before downloading. A nearby photo alone never identifies a building.
+
+## Indexing and visual retrieval
+
+Install the appropriate CPU or CUDA PyTorch wheels and `requirements-vision.txt` for native use. Use a persistent, private `TORCH_HOME`. Download weights only from the trusted Torchvision distribution.
+
+```sh
+python -m app.reference reindex --download-weights --model resnet50
+python -m app.reference audit --objects
+python -m app.reference search --filters '{"neighborhood":"Jardim Paulista","category":"building_entrance"}' /private/a.jpg /private/b.jpg
+```
+
+The frozen encoder uses the ImageNet V2 weight transforms, no classifier, evaluation mode, no gradients and global average pooling. The default stores 2,048 float32 values per asset, normalized to unit length. The model ID includes the encoder name, full weight digest, library versions, dimensions and preprocessing. The optional `resnet18` encoder has 512 dimensions. A model change builds or reuses a compatible index and publishes the active version transactionally. An exception leaves the previous version available. Use `--force` to recompute. When weights are absent, the catalog and other investigation methods remain usable.
+
+Queries compare exact cosine similarity with FAISS IndexFlatIP or the NumPy fallback. The best distinct support per query, image family and recording contributes to the aggregate. The default search uses building and common-area photos. Views **from** a building, surroundings, aerial imagery, renderings, plans and historical images require explicit category selection and cannot establish identity. Weak similarity, small margins, contradictions and unverified identities produce `insufficient_evidence`. A score of 0.9 does not imply a 90% probability. Thresholds are uncalibrated.
+
+## Restore, audit and withdrawal
+
+- Back up the relational database, authorization records, source manifests and object storage together. Restore to an isolated location, run migrations, then `python -m app.reference audit --objects`. The audit reads licensed objects, checks hashes and byte lengths, validates encoder signatures and vector norms, and runs SQLite integrity checks. It exits nonzero on integrity failures. Without `--objects` it avoids storage downloads. Inspect pending cleanup and indexing counts separately.
+- `python -m app.reference revoke SOURCE_ID` withdraws a whole source. It immediately blocks future use under that grant. Reject an individual photograph from its building page. Preview cleanup with `python -m app.reference purge`. After checking the report, use `--apply` to remove withdrawn records, unneeded embeddings and unshared objects. Keep the audit trail. Include caches, old object versions and backups in the same retention policy. Regularly run cleanup under your operational policy.
+- A rejected or expired submission requires a new grant before re-import. Set `REFERENCE_COMMERCIAL=true` where commercial rights are required. Enforce a separate review of the upstream agreement for new data releases. Changes to source YAML do not renew a revoked grant in an existing database.
+- The operator API uses one shared reviewer credential. The log distinguishes browser and API decisions. Deploy behind individual authentication and an audited access gateway if reviewer identity is required.

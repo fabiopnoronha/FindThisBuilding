@@ -2,7 +2,7 @@
 
 ## 1. Expand verified coverage
 
-Add current São Paulo district data with reproducible imports and clear licenses. Review names, alternate entrances, neighborhoods, parcel centroids and demolished or renamed buildings. Disambiguate towers sharing an entrance. Add an operator review queue for new web discoveries with provenance and revocation.
+Use the existing review queue to resolve naming conflicts, alternate entrances, approximate parcel coordinates, renamed developments and towers sharing an entrance. Obtain better neighborhood polygons and additional independent documentary sources for Jardim América and Cerqueira César. Keep postal, project, advertised and administrative memberships distinct. Revisit physical coverage and publish counts before expanding the project geography.
 
 ## 2. Validate external discovery
 
@@ -10,7 +10,7 @@ Run live contracts for each enabled provider with explicit account permissions, 
 
 ## 3. Improve visual and geographic retrieval
 
-Acquire a licensed reference set. Compare current HOG/HSV, pHash and geometric keypoint retrieval with a pretrained embedding model. Evaluate same-scene matching across entrances, balconies, pools and skyline views. Test dense semantic retrieval, calibrated landmark uncertainty, real footprints and indexed PostGIS queries. Avoid recognizing individuals or inferring apartment numbers.
+Acquire a rights-cleared collection of street, entrance, façade and common-area photos. The current RGB and infrared aerial contexts serve only as location evidence. Benchmark the frozen ResNet-50 baseline against independently licensed CLIP, DINOv2 or EfficientNet models using the same building-disjoint split. Test dense semantic retrieval, calibrated landmark uncertainty, municipal outlines and indexed PostGIS queries. Avoid recognizing individuals or inferring apartment numbers.
 
 ## 4. Production hardening
 

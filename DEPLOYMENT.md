@@ -46,3 +46,33 @@ Run migrations once per release and test restore, cancellation and deletion. Do 
 ## Mobile
 
 Serve via HTTPS. On Android Chrome, install from the browser menu, then check whether FindThisBuilding appears as a share destination for URLs or text. Web Share Target availability depends on the browser and OS. On iPhone use Add to Home Screen and paste via **Colar link** or long-press inside the input. Upload a screenshot or recording when the source is private. The cached shell still needs a running API to investigate.
+
+
+## Operating the residential reference catalog
+
+The app container applies migrations and seeds the packaged text and geographic data before starting Uvicorn. For a new pilot in Docker Desktop, set a private `REFERENCE_ADMIN_TOKEN` of at least 24 characters in `.env`. Keep it separate from `APP_TOKEN`. Open `http://localhost:3000/admin`. The public investigation workflow needs neither the admin credential nor external imagery.
+
+Enable `REFERENCE_IMPORTS=1` before building for GeoPackage imports and S3. Set `REFERENCE_VISION=1` for CPU PyTorch, Torchvision and FAISS. Rebuild the app when those flags change. Allow several GB of build space for the vision stack. The first weight download and optional aerial sources require outbound access. Run from the repository root.
+
+```powershell
+docker compose up -d --build --wait app
+docker compose exec -w /app/backend app python -m app.reference stats
+docker compose exec -w /app/backend app python -m app.reference orthophotos storage/tiles
+docker compose exec -w /app/backend app python -m app.reference reindex --download-weights
+docker compose exec -w /app/backend app python -m app.reference audit --objects
+```
+
+For a native CUDA deployment, install matching official PyTorch and Torchvision wheels in the server environment. Keep the weight cache private and persistent. Re-index if the encoder, weights, preprocessing or library versions change. Inference checks the active encoder signature. Never send private query images to an image discovery service without permission.
+
+### Updates and recovery
+
+1. Back up the database and reference objects together. Use an offline copy or the SQLite backup API, or a consistent PostgreSQL dump plus a matching object inventory. Include object versioning, expiry and revocation in backup design. Never commit a working database.
+2. Install PostGIS before the reference migrations if spatial GiST indexes are required. Execute migrations once per release. `alembic check` ignores extension-owned tables and the three migration-managed GiST indexes. CI also checks these indexes explicitly and validates the public layer geometries. Test any downgrade on a disposable copy. Downgrading to 001 drops reference tables.
+3. For updated source releases, check rights, publication dates, version identifiers, CRS and digests first. Rebuild extracts in isolation using [the reference guide](REFERENCE_DATABASE.md). Review the diff, run `python -m app.reference seed --force` and check conflicts and per-area coverage. Do not infer deletion or demolition from a missing observation. Restart a running service after CLI updates to its in-memory text index.
+4. Run `python -m app.reference audit --objects` after every restore. Check outstanding cleanup and indexing separately, then exercise health, authenticated directory search and a known authorized query before switching traffic.
+
+### Storage and browser credentials
+
+By default all image objects live under `STORAGE_DIR/reference`. With `REFERENCE_S3_BUCKET` set, the backend uses a private `reference/` prefix, the AWS SDK credential chain, server-side AES256 encryption and SHA-256 integrity checks. Prefer a workload IAM role with GetObject, PutObject and DeleteObject limited to that prefix and Block Public Access enabled. A custom `REFERENCE_S3_ENDPOINT` must be HTTPS. Backfill objects separately and verify them before changing stores. S3 storage, retrieval and egress may be billable. No bucket is provisioned by the application.
+
+`REFERENCE_STREET_VIEW_BROWSER_KEY` is optional, visible to authorized browsers and must be restricted to the expected HTTPS origins and the Maps JavaScript API. Check billing limits and Google terms. Do not reuse a private server key. A missing browser key leaves the external panorama links available.
