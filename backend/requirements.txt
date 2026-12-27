@@ -16,3 +16,6 @@ numpy>=2
 pypdfium2>=5
 rapidfuzz>=3
 python-dotenv>=1
+Shapely>=2.1,<3
+pyproj>=3.7,<4
+PyYAML>=6,<7

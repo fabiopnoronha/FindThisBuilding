@@ -67,6 +67,9 @@ def expand(s):
         ("jd", "Jardim"),
         ("apto", "Apartamento"),
         ("pde", "Padre"),
+        ("dr", "Doutor"),
+        ("prof", "Professor"),
+        ("vl", "Vila"),
     ]:
         s = re.sub(r"\b" + abbr + r"\.?\s+", word + " ", s, flags=re.I)
     return s
@@ -185,14 +188,14 @@ def extract(text, source="text"):
         value = STREETS[known] if known else expand(raw)
         results.append(clue("street", value, raw, source))
         number = re.match(
-            r"[\s,º°.-]*(?:n[º°o.]?\s*)?(\d{1,5})(?!\d|\s*(?:m[²2]|vagas|dorm|su[ií]te))\b",
+            r"[\s,º°.-]*(?:n[º°o.]?\s*)?(\d{1,6}(?:-?[a-z](?!\w))?)(?!\d|\s*(?:m[²2]|vagas|dorm|su[ií]te))\b",
             text[m.end() :],
             re.I,
         )
         if number and not (known and name != known):
             results.append(clue("number", number[1], number[0].strip(), source))
     for m in re.finditer(
-        r"\b(?:Jd\.?|Jardim|Vila|Bela|Itaim|Cerqueira)\s+\w+|\b(?:Pinheiros|Moema|Perdizes|Jardins)\b",
+        r"\b(?:(?:Vila|Vl\.?|V\.?)\s+Nova\s+Concei[çc][aã]o|(?:Jd\.?|Jardim|Vila|Bela|Itaim|Cerqueira)\s+\w+)|\b(?:Pinheiros|Moema|Perdizes|Jardins)\b",
         text,
         re.I,
     ):

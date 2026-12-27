@@ -112,7 +112,16 @@ class Research:
                 ):
                     continue
                 key = media.save(self.folder, blob, "jpg")
-                items.append(dict(key=key, hash=desc["hash"], origin=raw["key"]))
+                items.append(
+                    dict(
+                        key=key,
+                        hash=desc["hash"],
+                        origin=raw["key"],
+                        contributable=bool(
+                            raw.get("supplied") and raw["kind"] == "image"
+                        ),
+                    )
+                )
                 self.cache["vector:" + key] = desc["embedding"]
         clues = []
         for raw in self.s["_files"]:
@@ -156,13 +165,13 @@ class Research:
             )
             self.save()
 
-    def attach(self, blob):
+    def attach(self, blob, supplied=False):
         if len(self.s["_files"]) >= 30:
             raise ValueError("Limite de arquivos atingido.")
         kind = media.signature(blob)
         key = media.save(self.folder, blob, "bin")
         if not any(f["key"] == key for f in self.s["_files"]):
-            self.s["_files"].append(dict(key=key, kind=kind))
+            self.s["_files"].append(dict(key=key, kind=kind, supplied=supplied))
 
     async def linked_media(self, link):
         if link in self.cache:
@@ -289,6 +298,26 @@ class Research:
             ]
 
     async def local_photos(self):
+        from .reference.integration import visual_candidates
+
+        if self.s["media"]:
+            result = await self.attempt(
+                asyncio.to_thread(
+                    visual_candidates, self.s, self.folder, self.lim.frames
+                ),
+                "Índice visual indisponível.",
+            )
+            if result and result["status"] == "candidate":
+                match = result["candidates"][0]
+                # A visual neighbor can contribute partial evidence, never proof by itself.
+                self.s["_visual"][match["id"]] = max(
+                    self.s["_visual"].get(match["id"], 0), 0.65
+                )
+                self.s["reference_match"] = {
+                    "building_id": match["id"],
+                    "visual_similarity": match["visual_similarity"],
+                    "metric": "cosine",
+                }
         if not library.VECTORS:
             return
         for item in self.s["media"][: self.lim.frames]:

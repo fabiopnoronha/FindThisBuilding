@@ -1,0 +1,4 @@
+# Install the CPU or CUDA wheels for the deployment target.
+torch==2.10.0
+torchvision==0.25.0
+faiss-cpu>=1.11,<2

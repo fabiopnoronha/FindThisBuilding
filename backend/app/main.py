@@ -14,12 +14,17 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm.exc import StaleDataError
 
 from . import library
 from .clues import FIELDS, cep
 from .config import DATA, MAX_BYTES, ORIGIN, ROOT, STORE, TOKEN, TTL, Mode
 from .db import Base, Building, Case, Session, engine
 from .ranking import INDEX, identity
+from .reference import api as reference_api
+from .reference import integration, registry, schema
+from .reference.images import Photo, add_image
 from .research import Research, now
 from .web import normalize, urls
 
@@ -121,8 +126,8 @@ async def purge():
 async def lifespan(app):
     Base.metadata.create_all(engine)
     with Session.begin() as db:
-        for row in db.scalars(select(Building)):
-            INDEX[row.id] = row.payload
+        registry.register(db)
+        integration.refresh(db)
         for row in db.scalars(select(Case)):
             if row.payload["status"] in ("queued", "running"):
                 row.payload = {
@@ -140,6 +145,7 @@ async def lifespan(app):
 
 
 app = FastAPI(title="FindThisBuilding", version="1.0", lifespan=lifespan)
+app.include_router(reference_api.router)
 rates = defaultdict(deque)
 
 
@@ -157,7 +163,11 @@ async def boundary(request: Request, call_next):
             )
             if not length.isdigit() or len(length) > 12:
                 return JSONResponse({"detail": "Informe o tamanho da requisição."}, 411)
-            maximum = MAX_BYTES + 65536 if path.endswith("/evidence") else 512000
+            maximum = (
+                MAX_BYTES + 65536
+                if path.endswith(("/evidence", "/images", "/reference/search"))
+                else 512000
+            )
             if int(length) > maximum:
                 return JSONResponse({"detail": "Arquivo muito grande."}, 413)
             bucket = rates[request.client.host if request.client else "local"]
@@ -399,7 +409,7 @@ async def evidence(
     if len(s["_files"]) >= 30:
         raise HTTPException(422, "Limite de arquivos atingido.")
     try:
-        Research(s, put).attach(blob)
+        Research(s, put).attach(blob, supplied=True)
     except ValueError as e:
         raise HTTPException(422, str(e))
     if defer:
@@ -449,14 +459,68 @@ async def confirm(body: Decision, s=Depends(editable)):
         "investigation_date": now(),
         "alternative_candidates": [a for a in s["candidates"] if a != b],
     }
-    # Only persist independently indexed facts. A personal decision stays private.
-    if b["building_id"] in INDEX:
-        record = {**INDEX[b["building_id"]], "last_reviewed": now()}
-        with Session.begin() as db:
-            db.merge(Building(id=record["id"], payload=record))
-        INDEX[record["id"]] = record
+    with Session.begin() as db:
+        integration.note_confirmation(db, s, b)
     put(s)
     return public(s)
+
+
+class Contribution(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    consent: bool = Field(strict=True)
+    media_key: str = Field(min_length=1, max_length=150)
+    metadata: Photo
+
+
+@app.post(P + "/{id}/contribute", status_code=201)
+async def contribute(body: Contribution, s=Depends(editable)):
+    """Only a deliberately contributed, user-uploaded original may enter the review queue."""
+    if (
+        not s.get("confirmed")
+        or not body.consent
+        or body.metadata.source_id != "operator"
+        or not body.metadata.rights.display
+    ):
+        raise HTTPException(
+            422, "Confirme a identificação e a autorização de uso da foto."
+        )
+    origin = next(
+        (m.get("origin") for m in s["media"] if m["key"] == body.media_key), None
+    )
+    allowed = any(
+        f["key"] == origin and f.get("supplied") and f["kind"] == "image"
+        for f in s["_files"]
+    )
+    if not allowed:
+        raise HTTPException(422, "Escolha uma foto original enviada por você.")
+    if origin in s.get("_contributed", []):
+        raise HTTPException(409, "Foto já enviada para revisão.")
+
+    def submit():
+        with Session.begin() as db:
+            bid = s["confirmed"]
+            target = db.scalar(
+                select(schema.Merge.target).where(schema.Merge.source == bid)
+            )
+            building = db.get(Building, target or bid)
+            if not building:
+                raise HTTPException(
+                    409, "O cadastro ainda precisa de uma referência independente."
+                )
+            blob = (STORE / s["investigation_id"] / origin).read_bytes()
+            iid, created = add_image(db, building.id, blob, body.metadata)
+            if created:
+                building.updated_at = time.time()
+
+    try:
+        await asyncio.to_thread(submit)
+    except (ValueError, OSError):
+        raise HTTPException(422, "Verifique a atribuição e a autorização da imagem.")
+    except (IntegrityError, StaleDataError):
+        raise HTTPException(409, "O cadastro mudou. Tente novamente.")
+    s.setdefault("_contributed", []).append(origin)
+    put(s)
+    return {"submitted": True}
 
 
 @app.get(API + "/buildings/{id}/photo/{index}")
@@ -475,6 +539,12 @@ async def building(id: str, request: Request):
     if id in INDEX:
         return {k: v for k, v in INDEX[id].items() if k != "references"}
     with Session() as db:
+        target = db.scalar(select(schema.Merge.target).where(schema.Merge.source == id))
+        if target and target in INDEX:
+            return {
+                **{k: v for k, v in INDEX[target].items() if k != "references"},
+                "previous_id": id,
+            }
         for r in db.scalars(select(Case).where(Case.owner == request.state.owner)):
             for b in r.payload["_found"]:
                 if identity(b) == id:
@@ -495,4 +565,9 @@ async def discard(id: str, s=Depends(load)):
 
 out = ROOT.parent / "frontend" / "out"
 if out.is_dir():
+
+    @app.get("/admin", include_in_schema=False)
+    async def reference_ui():
+        return FileResponse(out / "admin.html")
+
     app.mount("/", StaticFiles(directory=out, html=True), name="web")

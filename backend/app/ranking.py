@@ -113,6 +113,22 @@ def compare(c, b, anchors, radius):
             if b.get("similarity", 0) >= 0.65
             else "unknown"
         ), None
+    if k == "neighborhood" and any(
+        fold(v) == query
+        for v in [
+            b.get("advertised_neighborhood"),
+            b.get("postal_neighborhood"),
+            *b.get("project_neighborhoods", []),
+        ]
+        if v
+    ):
+        return ("match" if actual and fold(actual) == query else "partial"), actual
+    if (
+        k == "number"
+        and actual
+        and fold(actual).replace(" ", "") == query.replace(" ", "")
+    ):
+        return "match", actual
     if k in ("developer", "builder", "name"):
         options = [b["name"], *b.get("aliases", [])]
         if not actual and k != "name":

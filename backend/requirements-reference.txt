@@ -1,0 +1,3 @@
+# Optional offline bulk imports and S3 storage
+pyogrio>=0.11,<1
+boto3>=1.37,<2

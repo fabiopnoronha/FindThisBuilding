@@ -1,9 +1,16 @@
 **
 !backend/app/*.py
-!backend/requirements.txt
+!backend/app/reference/*.py
+!backend/requirements*.txt
 !backend/alembic.ini
 !backend/migrations/**/*.py
 !backend/data/*.json
+!backend/data/reference/*.json
+!backend/data/reference/*.geojson
+!backend/data/reference/*.yaml
+!backend/data/reference/*.jsonl.gz
+!backend/data/reference/*.geojson.gz
+!backend/data/reference/map.mbtiles
 !frontend/*.json
 !frontend/*.ts
 !frontend/*.mjs

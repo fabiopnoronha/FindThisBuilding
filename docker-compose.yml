@@ -1,6 +1,10 @@
 services:
   app:
-    build: .
+    build:
+      context: .
+      args:
+        REFERENCE_IMPORTS: ${REFERENCE_IMPORTS:-0}
+        REFERENCE_VISION: ${REFERENCE_VISION:-0}
     ports:
       - "127.0.0.1:3000:3000"
     env_file:

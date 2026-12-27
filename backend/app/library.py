@@ -70,6 +70,12 @@ def import_entry(record, directory):
     b = {**base, **b, "id": key, "reviewed": True}
     b["sources"] = list(dict.fromkeys(b["sources"] + base.get("sources", [])))
     b["aliases"] = list(dict.fromkeys(b["aliases"] + base.get("aliases", [])))
+    with Session() as db:
+        existing = db.get(Building, key)
+        if existing and (existing.status or existing.review_locks):
+            raise ValueError(
+                "Managed record. Submit additional evidence through reference review"
+            )
     images = []
     for filename in entry.photos:
         path = (directory / filename).resolve()
@@ -85,7 +91,15 @@ def import_entry(record, directory):
     b["references"] = images
     b["photo"] = f"/api/v1/buildings/{key}/photo/0" if images else None
     with Session.begin() as db:
-        db.merge(Building(id=key, payload=b))
+        existing = db.get(Building, key)
+        if existing:
+            if existing.status or existing.review_locks:
+                raise ValueError(
+                    "Managed record. Submit additional evidence through reference review"
+                )
+            existing.payload = b
+        else:
+            db.add(Building(id=key, payload=b))
     INDEX[key] = b
     return key
 

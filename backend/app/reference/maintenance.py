@@ -1,0 +1,91 @@
+"""Expire or withdraw storage grants without deleting shared content still in use."""
+
+import time
+from collections import Counter
+
+from sqlalchemy import delete, select
+
+from ..db import Session
+from . import schema as s
+from .registry import Access, current_grant
+from .storage import objects
+
+
+def revoke(code):
+    with Session.begin() as db:
+        source, current = current_grant(db, code)
+        if not current.store_image:
+            raise ValueError("Expected an image source")
+        current.revoked_at = time.time()
+        return {"source": code, "revoked": current.version}
+
+
+def purge(apply=False):
+    counts = Counter()
+    keys = set()
+    keep = set()
+    with Session.begin() as db:
+        access = Access(db)
+        retained = set()
+        ml = set()
+        removed = set()
+        for im in db.scalars(select(s.Image)):
+            if access.permits(im, "store_image") and im.status != "rejected":
+                retained.add(im.asset_id)
+                if access.permits(im, "machine_learning") and im.status in (
+                    "approved",
+                    "georeferenced",
+                ):
+                    ml.add(im.asset_id)
+                continue
+            counts["withdrawn"] += 1
+            removed.add(im.id)
+            if apply:
+                db.add(
+                    s.History(
+                        building_id=im.building_id,
+                        action="withdraw_image",
+                        actor="maintenance",
+                        reason="expired, rejected or withdrawn",
+                        before={"image_id": im.id, "record": im.record_id},
+                    )
+                )
+                db.delete(im)
+        if apply and removed:
+            for task in db.scalars(
+                select(s.Review).where(
+                    s.Review.kind == "image", s.Review.status == "open"
+                )
+            ):
+                if task.details.get("image_id") in removed:
+                    task.status = "withdrawn"
+            db.flush()
+        for asset in db.scalars(select(s.ImageAsset)):
+            if asset.id not in ml and apply:
+                db.execute(delete(s.Embedding).where(s.Embedding.asset_id == asset.id))
+                asset.embedding_status = "restricted"
+            if asset.id in retained:
+                keep.update((asset.thumbnail, asset.original, asset.model_image))
+            else:
+                keys.update((asset.thumbnail, asset.original, asset.model_image))
+                counts["orphan_assets"] += 1
+                if apply:
+                    db.delete(asset)
+        if (
+            "geosampa-ortho" in access.latest
+            and access.latest["geosampa-ortho"].revoked_at
+        ):
+            import json
+
+            from .geography import REFERENCE_DATA
+
+            keys.update(
+                "orthophoto/" + v["sha256"]
+                for v in json.loads(
+                    (REFERENCE_DATA / "ortho.lock.json").read_text()
+                ).values()
+            )
+    if apply:
+        for key in keys - keep:
+            objects().delete(key)
+    return {"applied": apply, **counts, "objects": len(keys - keep)}
