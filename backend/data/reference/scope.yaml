@@ -1,0 +1,48 @@
+id: br-sp-3550308
+country: BR
+state: SP
+municipality: São Paulo
+municipality_code: "3550308"
+metric_crs: EPSG:31983
+buffer_m: 250
+review_distance_m: 35
+resolution:
+  address_tolerance_m: 75
+  boundary_tolerance_m: 5
+  name_similarity: 91
+  min_name_records: 3
+  min_name_share: 0.8
+  min_footprint_overlap: 0.7
+  footprint_containment: 0.9
+  min_parcel_share: 0.07
+# Reconstructed postal areas for project geography. These are not statutory boundaries.
+boundary:
+  file: neighborhoods.geojson
+  source: bairros-sp
+  version: abe85e65e72710b9387b37b52e53923a02e2be9f
+  kind: reconstructed_postal
+  url: https://github.com/vmvaz1935/bairros-sp/blob/abe85e65e72710b9387b37b52e53923a02e2be9f/dados/bairros_sp.geojson
+  license: ODbL-1.0
+districts:
+  file: districts.geojson
+  source: geosampa-districts
+  version: 4c38d04a52aea8cf593a002ba4ab1a66da33dc1e
+  kind: administrative
+  url: https://github.com/cem-usp/dash-iptu/blob/4c38d04a52aea8cf593a002ba4ab1a66da33dc1e/data/SIRGAS_GPKG_distrito.gpkg
+  license: CC-BY-SA-4.0
+neighborhoods:
+  - id: b0780
+    name: Jardim Paulista
+    aliases: [Jd. Paulista, Jd Paulista]
+  - id: b0060
+    name: Cerqueira César
+    aliases: [Cerqueira Cesar, C. César]
+  - id: b0262
+    name: Jardim América
+    aliases: [Jd. América, Jardim America]
+  - id: b0229
+    name: Itaim Bibi
+    aliases: [Itaim-Bibi, Itaim]
+  - id: b1675
+    name: Vila Nova Conceição
+    aliases: [Vila Nova Conceicao, Vl. Nova Conceição, V. Nova Conceição]

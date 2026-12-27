@@ -1,0 +1,182 @@
+# Rights are explicit, versioned and default-deny. Metadata permission never authorizes a photograph.
+policies:
+  open_data: &data
+    store_metadata: true
+    external_links: true
+    commercial: true
+    redistribute: true
+  links: &links
+    store_metadata: true
+    external_links: true
+  authorized: &authorized
+    store_metadata: true
+    external_links: true
+    store_image: true
+    derivatives: true
+    display: true
+    redistribute: true
+    machine_learning: true
+    commercial: true
+sources:
+  bairros-sp:
+    name: Bairros SP
+    version: abe85e65e72710b9387b37b52e53923a02e2be9f
+    kind: boundaries
+    url: https://github.com/vmvaz1935/bairros-sp/tree/abe85e65e72710b9387b37b52e53923a02e2be9f
+    attribution: Bairros SP, IBGE CNEFE 2022, I. Zimmermann 2018, © OpenStreetMap contributors
+    license: ODbL-1.0
+    permissions: *data
+  geosampa-districts:
+    name: GeoSampa · distritos
+    version: 4c38d04a52aea8cf593a002ba4ab1a66da33dc1e
+    kind: boundaries
+    url: https://github.com/cem-usp/dash-iptu/blob/4c38d04a52aea8cf593a002ba4ab1a66da33dc1e/data/SIRGAS_GPKG_distrito.gpkg
+    attribution: Prefeitura de São Paulo · GeoSampa via CEM-USP
+    license: CC-BY-SA-4.0
+    permissions: *data
+  sp-iptu-2022:
+    name: Prefeitura de São Paulo · IPTU 2022
+    version: "2022"
+    kind: public_cadastre
+    url: https://github.com/cem-usp/dash-iptu/tree/4c38d04a52aea8cf593a002ba4ab1a66da33dc1e/iptu_por_pontos/2022
+    attribution: Prefeitura de São Paulo · GeoSampa via CEM-USP
+    license: CC-BY-SA-4.0
+    permissions: *data
+  sp-lots-2024:
+    name: GeoSampa · lotes 2024
+    version: "2024"
+    kind: parcels
+    url: https://github.com/cem-usp/dash-iptu/tree/4c38d04a52aea8cf593a002ba4ab1a66da33dc1e/iptu_por_lotes/2024
+    attribution: Prefeitura de São Paulo · GeoSampa via CEM-USP
+    license: CC-BY-SA-4.0
+    permissions: *data
+  ibge-cnefe:
+    name: IBGE · CNEFE 2022
+    version: "2022"
+    kind: census
+    url: https://www.ibge.gov.br/estatisticas/sociais/populacao/38734-cadastro-nacional-de-enderecos-para-fins-estatisticos.html
+    attribution: IBGE · Censo Demográfico 2022
+    license: IBGE open data with attribution
+    permissions: *data
+  postal:
+    name: CEP Brasil · 2018
+    version: "1"
+    kind: postal
+    url: https://data.mendeley.com/datasets/g97jb8fp57/1
+    attribution: I. Zimmermann (2019), Mendeley Data, doi:10.17632/g97jb8fp57.1
+    license: CC-BY-4.0
+    permissions: *data
+  geosampa-buildings:
+    name: GeoSampa · edificações
+    version: "local-import-v1"
+    kind: footprints
+    url: https://github.com/geoinfo-smdu/downloads-multiplos
+    attribution: Prefeitura de São Paulo · GeoSampa
+    license: CC-BY-SA-4.0
+    permissions: *data
+  geosampa-ortho:
+    name: GeoSampa · ortofotos 2020
+    version: "2020"
+    kind: orthophoto
+    url: https://github.com/skitsnygg/sao-paulo-pool-estimator/tree/88e53d64cc5e6934a753f14eaf6b28fcc26b1626/data/annotations/jardins_seg
+    attribution: Prefeitura de São Paulo · GeoSampa ORTO_RGB_2020 · recorte de ortofoto via skitsnygg · CC BY-SA 4.0
+    license: CC-BY-SA-4.0
+    evidence: https://prefeitura.sp.gov.br/web/licenciamento/w/licen%C3%A7a-para-uso-de-dados-do-geosampa
+    permissions: *authorized
+    limits: {downloads_per_second: 2, categories: [aerial_view]}
+  street-view:
+    name: Google Street View
+    kind: restricted
+    version: "1"
+    license: Google Maps Platform terms
+    url: https://developers.google.com/maps/documentation/streetview/policies
+    permissions: *links
+    limits: {reference_only: true}
+  osm-footprints:
+    name: OpenStreetMap · contornos de edificações
+    version: "2026-11-18T02:19:51Z"
+    kind: footprints
+    license: ODbL-1.0
+    attribution: © OpenStreetMap contributors · extrato via patrickara1206
+    url: https://github.com/patrickara1206/nexus-sao-paulo/tree/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings
+    evidence: https://github.com/patrickara1206/nexus-sao-paulo/blob/017e59360c27ff5419e8e369882858a2ea6974fc/DATA-LICENSE.md
+    permissions: *data
+  osm-roads:
+    name: OpenStreetMap · sistema viário
+    version: f5078e8510f978251142467702e1c209127fe047
+    kind: street_network
+    license: ODbL-1.0
+    attribution: © OpenStreetMap contributors · extrato via gustavo-tm/faixa-azul
+    url: https://github.com/gustavo-tm/faixa-azul/blob/f5078e8510f978251142467702e1c209127fe047/dados_brutos/dado_osm.gpkg
+    evidence: https://www.openstreetmap.org/copyright
+    permissions: *data
+  geosampa-context:
+    name: GeoSampa · parques e transporte
+    version: abe85e65e72710b9387b37b52e53923a02e2be9f
+    kind: context
+    url: https://github.com/vmvaz1935/bairros-sp/tree/abe85e65e72710b9387b37b52e53923a02e2be9f/dados/camadas
+    attribution: Prefeitura de São Paulo · GeoSampa via Bairros SP
+    license: CC-BY-SA-4.0
+    permissions: *data
+  osm:
+    name: OpenStreetMap
+    version: "1"
+    kind: footprints
+    license: ODbL-1.0
+    attribution: © OpenStreetMap contributors
+    url: https://www.openstreetmap.org/copyright
+    permissions: *data
+  commons:
+    name: Wikimedia Commons
+    version: "1"
+    kind: licensed_photos
+    url: https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia
+    license: Per file
+    permissions: *authorized
+    limits: {individual_grant: true, downloads_per_second: 1}
+  mapillary:
+    name: Mapillary
+    version: "1"
+    url: https://www.mapillary.com/terms
+    kind: restricted
+    license: Mapillary terms
+    permissions: *links
+    limits: {reference_only: true}
+  developer:
+    name: Incorporadora
+    version: "1"
+    kind: developer
+    license: Authorized submissions only
+    permissions: *links
+  condominium:
+    name: Condomínio
+    version: "1"
+    kind: condominium
+    license: Authorized submissions only
+    permissions: *links
+  feed:
+    name: Dados licenciados
+    version: "1"
+    kind: listing_feed
+    license: Contract required
+    permissions: *authorized
+    limits: {individual_grant: true}
+  operator:
+    name: Acervo autorizado
+    version: "1"
+    kind: operator
+    license: Per submission
+    permissions: *authorized
+    limits: {individual_grant: true}
+  reviewer:
+    name: Revisão humana
+    version: "1"
+    kind: review
+    license: Internal
+    permissions: *links
+  resolution:
+    name: Cruzamento de fontes
+    version: "1"
+    kind: resolution
+    license: Internal
+    permissions: *links

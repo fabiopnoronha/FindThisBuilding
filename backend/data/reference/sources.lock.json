@@ -1,0 +1,437 @@
+{
+  "07.gpkg": {
+    "sha256": "59fd810640a869ba25f7a61cd18fb81a45622cc12b02094342d7a11e38908fce",
+    "size": 19816448,
+    "url": "https://raw.githubusercontent.com/cem-usp/dash-iptu/4c38d04a52aea8cf593a002ba4ab1a66da33dc1e/iptu_por_pontos/2022/SIRGAS_IPTU_2022_07_BELA_VISTA.gpkg"
+  },
+  "26.gpkg": {
+    "sha256": "6cc667e7ecf5b7e9621670c1a8af25bae2c540ed5b8b4f54da778cbb5e2c97fa",
+    "size": 19111936,
+    "url": "https://raw.githubusercontent.com/cem-usp/dash-iptu/4c38d04a52aea8cf593a002ba4ab1a66da33dc1e/iptu_por_pontos/2022/SIRGAS_IPTU_2022_26_CONSOLACAO.gpkg"
+  },
+  "26_lots.gpkg": {
+    "sha256": "ad8b3ce90ec1a89b51caa3979511ca1981f7d227a655854f17c50e0320d765cb",
+    "size": 1851392,
+    "url": "https://raw.githubusercontent.com/cem-usp/dash-iptu/4c38d04a52aea8cf593a002ba4ab1a66da33dc1e/iptu_por_lotes/2024/IPTU-SP-todos-atributos-por-lotes-26-consolacao.gpkg"
+  },
+  "32.gpkg": {
+    "sha256": "3030571b9ae8cf3659168b36ad20296e734207739080ffc50deaff27495eb2fb",
+    "size": 25665536,
+    "url": "https://raw.githubusercontent.com/cem-usp/dash-iptu/4c38d04a52aea8cf593a002ba4ab1a66da33dc1e/iptu_por_pontos/2022/SIRGAS_IPTU_2022_32_MOEMA.gpkg"
+  },
+  "32_lots.gpkg": {
+    "sha256": "f6a52f2f5addd61a1022c0581dc4331896d33a77fee317137ee219b50f3bb26f",
+    "size": 4579328,
+    "url": "https://raw.githubusercontent.com/cem-usp/dash-iptu/4c38d04a52aea8cf593a002ba4ab1a66da33dc1e/iptu_por_lotes/2024/IPTU-SP-todos-atributos-por-lotes-32-moema.gpkg"
+  },
+  "35.gpkg": {
+    "sha256": "5a61ddff0d9d83059e5b03293908073f6f1d5628f20912e3ece16133df172467",
+    "size": 41304064,
+    "url": "https://raw.githubusercontent.com/cem-usp/dash-iptu/4c38d04a52aea8cf593a002ba4ab1a66da33dc1e/iptu_por_pontos/2022/SIRGAS_IPTU_2022_35_ITAIM_BIBI.gpkg"
+  },
+  "35_lots.gpkg": {
+    "sha256": "f26d8e1b052ff436d5b693c88a08b740ec8ecf1eaa5e2bb03291eaa6f8d9bc5e",
+    "size": 7262208,
+    "url": "https://raw.githubusercontent.com/cem-usp/dash-iptu/4c38d04a52aea8cf593a002ba4ab1a66da33dc1e/iptu_por_lotes/2024/IPTU-SP-todos-atributos-por-lotes-35-itaim-bibi.gpkg"
+  },
+  "45.gpkg": {
+    "sha256": "133c17c29f9cd4892f14ff223b19f56b3ab6eb240ba1a58ac539d70306d51d76",
+    "size": 32296960,
+    "url": "https://raw.githubusercontent.com/cem-usp/dash-iptu/4c38d04a52aea8cf593a002ba4ab1a66da33dc1e/iptu_por_pontos/2022/SIRGAS_IPTU_2022_45_JARDIM_PAULISTA.gpkg"
+  },
+  "45_lots.gpkg": {
+    "sha256": "22a479c52eaa111f91d8572232cae2a429d620862932e8e3e7e1726e11db57f4",
+    "size": 3915776,
+    "url": "https://raw.githubusercontent.com/cem-usp/dash-iptu/4c38d04a52aea8cf593a002ba4ab1a66da33dc1e/iptu_por_lotes/2024/IPTU-SP-todos-atributos-por-lotes-45-jardim-paulista.gpkg"
+  },
+  "54.gpkg": {
+    "sha256": "36bd7190fc10baf56dbe5cc8006185932485071475749e8d82469b2c787ae5e7",
+    "size": 7757824,
+    "url": "https://raw.githubusercontent.com/cem-usp/dash-iptu/4c38d04a52aea8cf593a002ba4ab1a66da33dc1e/iptu_por_pontos/2022/SIRGAS_IPTU_2022_54_MORUMBI.gpkg"
+  },
+  "54_lots.gpkg": {
+    "sha256": "b33bbb42ecd7b204e3bb73e60545d5eefc1429cae91c8a24c299016d980b0363",
+    "size": 4014080,
+    "url": "https://raw.githubusercontent.com/cem-usp/dash-iptu/4c38d04a52aea8cf593a002ba4ab1a66da33dc1e/iptu_por_lotes/2024/IPTU-SP-todos-atributos-por-lotes-54-morumbi.gpkg"
+  },
+  "62.gpkg": {
+    "sha256": "6f94eb1150de202c778f0f2bce5833b179c1a0acc0eb6bf9e641e455bd5a1e9a",
+    "size": 22601728,
+    "url": "https://raw.githubusercontent.com/cem-usp/dash-iptu/4c38d04a52aea8cf593a002ba4ab1a66da33dc1e/iptu_por_pontos/2022/SIRGAS_IPTU_2022_62_PINHEIROS.gpkg"
+  },
+  "62_lots.gpkg": {
+    "sha256": "7ef3f339731ee2c79e752409ee32a16166b61c5d9920fe29359d242f358bc97a",
+    "size": 6090752,
+    "url": "https://raw.githubusercontent.com/cem-usp/dash-iptu/4c38d04a52aea8cf593a002ba4ab1a66da33dc1e/iptu_por_lotes/2024/IPTU-SP-todos-atributos-por-lotes-62-pinheiros.gpkg"
+  },
+  "7_lots.gpkg": {
+    "sha256": "87071f6d75ab9481b5d2e3c46e186da4da218df7707f1296516f4c5848c01b4d",
+    "size": 1880064,
+    "url": "https://raw.githubusercontent.com/cem-usp/dash-iptu/4c38d04a52aea8cf593a002ba4ab1a66da33dc1e/iptu_por_lotes/2024/IPTU-SP-todos-atributos-por-lotes-7-bela-vista.gpkg"
+  },
+  "90.gpkg": {
+    "sha256": "a881a2336dcbd4826254fa78cf2ce81ddeedd631c1e9c05a012d8e44eb7a9574",
+    "size": 35684352,
+    "url": "https://raw.githubusercontent.com/cem-usp/dash-iptu/4c38d04a52aea8cf593a002ba4ab1a66da33dc1e/iptu_por_pontos/2022/SIRGAS_IPTU_2022_90_VILA_MARIANA.gpkg"
+  },
+  "90_lots.gpkg": {
+    "sha256": "e58aad0d7a32eb5e2b3d96f840e759657b1192ff35a22d9ce1f0051381b473a6",
+    "size": 7655424,
+    "url": "https://raw.githubusercontent.com/cem-usp/dash-iptu/4c38d04a52aea8cf593a002ba4ab1a66da33dc1e/iptu_por_lotes/2024/IPTU-SP-todos-atributos-por-lotes-90-vila-mariana.gpkg"
+  },
+  "cep_sp.csv": {
+    "sha256": "987f38d5ed4d88ca32a321f5bdde312cd06e2c2acd3f3f7d2730d7df5cbba780",
+    "size": 7290150,
+    "url": "https://raw.githubusercontent.com/vmvaz1935/bairros-sp/abe85e65e72710b9387b37b52e53923a02e2be9f/dados_brutos/cep_sp.csv"
+  },
+  "cnefe.00": {
+    "sha256": "315c8505c5fbf346800f68e7c64c51dc15570beb675eb7db398644c9806b8ec5",
+    "size": 94371840,
+    "url": "https://raw.githubusercontent.com/vmvaz1935/bairros-sp/abe85e65e72710b9387b37b52e53923a02e2be9f/dados_brutos/3550308_SAO_PAULO.zip.part00"
+  },
+  "cnefe.01": {
+    "sha256": "932b0a8624352d94964b37543da78fb49336b21a2857cff21732e30abc14ca29",
+    "size": 91360159,
+    "url": "https://raw.githubusercontent.com/vmvaz1935/bairros-sp/abe85e65e72710b9387b37b52e53923a02e2be9f/dados_brutos/3550308_SAO_PAULO.zip.part01"
+  },
+  "districts.gpkg": {
+    "sha256": "a6717c865cf48f7267329ec5af9c68878c6238ea3e35b69916f13aa2365db476",
+    "size": 2561024,
+    "url": "https://raw.githubusercontent.com/cem-usp/dash-iptu/4c38d04a52aea8cf593a002ba4ab1a66da33dc1e/data/SIRGAS_GPKG_distrito.gpkg"
+  },
+  "estacoes.geojson": {
+    "sha256": "5e1b1ccee534da14cbde3933ec450cc7cb14714d2786a4b8976908fa43663b7a",
+    "size": 30807,
+    "url": "https://raw.githubusercontent.com/vmvaz1935/bairros-sp/abe85e65e72710b9387b37b52e53923a02e2be9f/dados/camadas/estacoes.geojson"
+  },
+  "jardins.csv": {
+    "sha256": "d9b5382e996b7876b9dfe69ac374880d74358e11cf0e8382e48ee7d4353118cc",
+    "size": 54963,
+    "url": "https://raw.githubusercontent.com/skitsnygg/sao-paulo-pool-estimator/88e53d64cc5e6934a753f14eaf6b28fcc26b1626/data/annotations/jardins_seg/annotations.csv"
+  },
+  "linhas.geojson": {
+    "sha256": "9a105a351056ee1957bda101891acf927ca8052fe42710a843cda1d6062542ca",
+    "size": 83904,
+    "url": "https://raw.githubusercontent.com/vmvaz1935/bairros-sp/abe85e65e72710b9387b37b52e53923a02e2be9f/dados/camadas/linhas.geojson"
+  },
+  "neighborhoods.geojson": {
+    "sha256": "b0d06126ce9c3072d1b8a2d106ba8b8d9afeaf52a10a09496b5af6dd091cdf8d",
+    "size": 6137679,
+    "url": "https://raw.githubusercontent.com/vmvaz1935/bairros-sp/abe85e65e72710b9387b37b52e53923a02e2be9f/dados/bairros_sp.geojson"
+  },
+  "osm-building--1_-1.json": {
+    "sha256": "d36eeef8b99b8e75c0aa2018ccedd3947cd1b232c007fa410b857504ec701d66",
+    "size": 52588,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-1_-1.json"
+  },
+  "osm-building--1_-2.json": {
+    "sha256": "9cdc1ec4b22f69ece69ddd774e7e8a5d26db9c77a5f111cecb4f3655050976ce",
+    "size": 129483,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-1_-2.json"
+  },
+  "osm-building--1_-3.json": {
+    "sha256": "192cd2b2440658ab33fe9221942a3a311e7b6041161991346b93de83e56e4caf",
+    "size": 74521,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-1_-3.json"
+  },
+  "osm-building--1_0.json": {
+    "sha256": "115b0bded03b114af22fac332804cce09830a39e84ca73075545a3806f3bd144",
+    "size": 88653,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-1_0.json"
+  },
+  "osm-building--1_1.json": {
+    "sha256": "f394f6d3048863c085f724c90b656547dfb592718ce3ef195ef5c9ad06a4edcf",
+    "size": 111061,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-1_1.json"
+  },
+  "osm-building--1_2.json": {
+    "sha256": "0198ae39f50d3d4140dba7a011b162e0d8a71a3554a65b265f8d2e818d812a70",
+    "size": 113364,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-1_2.json"
+  },
+  "osm-building--1_3.json": {
+    "sha256": "85c2f6425ef3a25d3cb2c6dc3bbd15e9742278664c3b12f5b47e3d2542568d00",
+    "size": 78706,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-1_3.json"
+  },
+  "osm-building--1_4.json": {
+    "sha256": "1d0d3d21cb42d7ed6bec27f03235818800630d69e2c13b67bef92280048fc3a5",
+    "size": 3318,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-1_4.json"
+  },
+  "osm-building--1_5.json": {
+    "sha256": "da6ab93e864e06e6dd65bf466f78a17d99dd21a9c48f948cc576749e3e7eab96",
+    "size": 680,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-1_5.json"
+  },
+  "osm-building--1_6.json": {
+    "sha256": "ab21e3664d4858dd69d5151f0264071cbde58257fac3b4dde044739a32658c29",
+    "size": 599,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-1_6.json"
+  },
+  "osm-building--1_7.json": {
+    "sha256": "b81c410b51e515c4180a4d77946e0bb44f9202a0fc3a55db321179c758b6556d",
+    "size": 105800,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-1_7.json"
+  },
+  "osm-building--2_-1.json": {
+    "sha256": "8991dcb878965eef5b18453e394dbff6e86e05f5d7f98c807101fe8c0dcbb0c3",
+    "size": 111643,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-2_-1.json"
+  },
+  "osm-building--2_-2.json": {
+    "sha256": "c0d7a27b5d0fc217c110f7cfd83088636d2f5330cda28753c175865b0d922cf7",
+    "size": 92436,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-2_-2.json"
+  },
+  "osm-building--2_-3.json": {
+    "sha256": "54f48408342415c1ff47e8af4ea6ec142021bdfaf7584dbb1a3db25a0d0b1844",
+    "size": 118253,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-2_-3.json"
+  },
+  "osm-building--2_0.json": {
+    "sha256": "f3721bf5a197a00ae4ddc4358e9f8bfd87c4a62049c7e373a5becb2afffa659c",
+    "size": 135135,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-2_0.json"
+  },
+  "osm-building--2_1.json": {
+    "sha256": "dfd820e0bc243df905f92ee5ab6148d4a333a3f849cdd87698da6967f5ce0da7",
+    "size": 99172,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-2_1.json"
+  },
+  "osm-building--2_2.json": {
+    "sha256": "3fa539ffc52274ec682def6f79031e8ca737d889aad2321cbf2a8107132b81e1",
+    "size": 120987,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-2_2.json"
+  },
+  "osm-building--2_3.json": {
+    "sha256": "3c8b4742ebab17bb4db9880b717d867a6b0c9a551906aa99ce4faf35705ebf9a",
+    "size": 140460,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-2_3.json"
+  },
+  "osm-building--2_4.json": {
+    "sha256": "6fd49ea1103f6ee626fe6e7428883d76d806679dcd8433483d680c42a472beb8",
+    "size": 100227,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-2_4.json"
+  },
+  "osm-building--2_5.json": {
+    "sha256": "14c086ee73110d2ea2b5a91c299e4f26894f726907f900ffdba577b7ddfc08d9",
+    "size": 52251,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-2_5.json"
+  },
+  "osm-building--2_6.json": {
+    "sha256": "c50e5d8f8ba65ca30b899ac1037228108ab8e8c9d876bc90b3d809fbf179c5c7",
+    "size": 27948,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-2_6.json"
+  },
+  "osm-building--2_7.json": {
+    "sha256": "015cc801707829d7fe7994346e089b30bc42c99dbf228a6177303d3c8ba79d06",
+    "size": 35995,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-2_7.json"
+  },
+  "osm-building--3_-1.json": {
+    "sha256": "1c19ee4496c124644db4e0830c3a8a7d037cdc9a288f28c596853dba017bd8b2",
+    "size": 85322,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-3_-1.json"
+  },
+  "osm-building--3_-2.json": {
+    "sha256": "7f52dfee5727771b5e5bc56b600f8a724222e5bcf891d7ba9b3c0fa626c2c1ca",
+    "size": 49410,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-3_-2.json"
+  },
+  "osm-building--3_-3.json": {
+    "sha256": "3fd0409032f1d5e85c36f5d72e8a75eafc6064743511aa9544d241c1701eb8a1",
+    "size": 121667,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-3_-3.json"
+  },
+  "osm-building--3_0.json": {
+    "sha256": "8d60532b4f93e95dc14a17e247581b261fa9eedbcda620166bbb38f4facb7690",
+    "size": 147298,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-3_0.json"
+  },
+  "osm-building--3_1.json": {
+    "sha256": "2101d2f743785d79f549a41caca6a5f8e33f473fb76c3faa1ddd74f4128f2e7b",
+    "size": 76662,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-3_1.json"
+  },
+  "osm-building--3_2.json": {
+    "sha256": "04de503aaa07a120149a246a6cbfe75d7de1360cd24036a69e242a0259efd920",
+    "size": 78427,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-3_2.json"
+  },
+  "osm-building--3_3.json": {
+    "sha256": "ee60a4696ebc91c9964b3ca9a6885fd1c0849df266945a83745ff1e94e035e14",
+    "size": 167553,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-3_3.json"
+  },
+  "osm-building--3_4.json": {
+    "sha256": "21ecb428ea8642b246a542a3ab0414c185bd4334584d5d2ee9cf6798b678b25a",
+    "size": 145454,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-3_4.json"
+  },
+  "osm-building--3_5.json": {
+    "sha256": "b2e1b9ce5ee4469f32fd5a5bfa1f09c04821a3299f9182747941e529ea7cab03",
+    "size": 170000,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-3_5.json"
+  },
+  "osm-building--3_6.json": {
+    "sha256": "f796be6e19fd0ec1ff24f1f2b6d5fa9aa8107bc211ca67802edb1f24454d5ff6",
+    "size": 133391,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-3_6.json"
+  },
+  "osm-building--3_7.json": {
+    "sha256": "05d5e30bf488e0cbf94a14b73e4563b721fd6c75c485aec525ac88b273610d76",
+    "size": 76220,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-3_7.json"
+  },
+  "osm-building--4_-1.json": {
+    "sha256": "706a8fe89acb3e4ced0c39153e0ae5a3c319c71398efcda228918cb8bced6e77",
+    "size": 10899,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-4_-1.json"
+  },
+  "osm-building--4_-2.json": {
+    "sha256": "f5613a57e7019deb4e9bb757ca0b360365b18a3a36e5045c5714241ac28bfa32",
+    "size": 1629,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-4_-2.json"
+  },
+  "osm-building--4_-3.json": {
+    "sha256": "1d0c28982669e31c232cbeac030cb94ed68fd571699345e2833a03718c3e507a",
+    "size": 6932,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-4_-3.json"
+  },
+  "osm-building--4_0.json": {
+    "sha256": "47d666eb9c2dbc04b560fd04be16dcba3ec1086440eaf4a0e110df1e403430aa",
+    "size": 12471,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-4_0.json"
+  },
+  "osm-building--4_1.json": {
+    "sha256": "b0fcd43b449823fef54bdfb1bd92f50f44facb844050d930c60da1186e80286c",
+    "size": 4938,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-4_1.json"
+  },
+  "osm-building--4_2.json": {
+    "sha256": "dbd3a6adb76afaccbf9f6c5234d5ad11a8f09e6c5c6a8cea23b5d580af531d5b",
+    "size": 7883,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-4_2.json"
+  },
+  "osm-building--4_3.json": {
+    "sha256": "bf953dade1f5bf8407a5b64efca69255caf8845ee559be5e546dae2d7b86a84e",
+    "size": 7605,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-4_3.json"
+  },
+  "osm-building--4_4.json": {
+    "sha256": "fefd00203ef6a004a155fbfee2757953638cd19617aabd95f342755b90aba32e",
+    "size": 2058,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-4_4.json"
+  },
+  "osm-building--4_5.json": {
+    "sha256": "76eef50a4c6c25283029a5c244dd8ce83233c97326db918f0d892a6432708c9b",
+    "size": 11673,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-4_5.json"
+  },
+  "osm-building--4_6.json": {
+    "sha256": "ddfeb35440434591c21134d7ee5c1793072f76eecd7c849a45f05b221968330e",
+    "size": 10812,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-4_6.json"
+  },
+  "osm-building--4_7.json": {
+    "sha256": "fc7f5d2f3fcf2e7963a58064d30fdd03461924bbbe6f50b0315fcc7be58fad6a",
+    "size": 5770,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/-4_7.json"
+  },
+  "osm-building-0_-1.json": {
+    "sha256": "69c39e50076ca09ca3c97cceff7bfbe7dd42c8718c6e28c975f88ad77d3eae9e",
+    "size": 62665,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/0_-1.json"
+  },
+  "osm-building-0_-2.json": {
+    "sha256": "85d7b9bcd2b4c40b28297a1719e06a6faad569538bbe54088f74ca53ec834b83",
+    "size": 128086,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/0_-2.json"
+  },
+  "osm-building-0_0.json": {
+    "sha256": "b42f9a0ecf6920d30e9e80d84a1b385348bbb74898453e113727e4cc4d333658",
+    "size": 93371,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/0_0.json"
+  },
+  "osm-building-0_1.json": {
+    "sha256": "330b18cfddb61264e46bfa82b378beeaee26d8e6d3ab561ddc0e84d2627b23d4",
+    "size": 94911,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/0_1.json"
+  },
+  "osm-building-0_2.json": {
+    "sha256": "b497baf6d191fb5434e900d10d04eac9bb3749611b49004e871de8da0cf7560e",
+    "size": 121529,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/0_2.json"
+  },
+  "osm-building-0_3.json": {
+    "sha256": "efcd577f279fe5742627e58bf6c779568f7d854ce0b2ced82788a7b2ce1463f4",
+    "size": 41410,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/0_3.json"
+  },
+  "osm-building-0_4.json": {
+    "sha256": "25fe8ca477c597f6940a443c19c83bcdfa3721b4c7f0aa323a59b4162c854cf5",
+    "size": 61221,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/0_4.json"
+  },
+  "osm-building-0_5.json": {
+    "sha256": "0871ed18bae9398cdc1973f675cf60b2830a52ba445a23630d61806a7566d1e7",
+    "size": 6867,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/0_5.json"
+  },
+  "osm-building-0_6.json": {
+    "sha256": "fe595d94f8cc0e611f33977cd76473ce28cd0106b4b8bfb9146cf4eebf7033a2",
+    "size": 38748,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/0_6.json"
+  },
+  "osm-building-1_-1.json": {
+    "sha256": "3280efe65193d54c6e05a903cc88d72d896738aca6505f157cd6b699fdcf8822",
+    "size": 154886,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/1_-1.json"
+  },
+  "osm-building-1_0.json": {
+    "sha256": "5aba8f98f2592b67e393d3425282b29c2998c7b570c771b1fb60c71c45c3469f",
+    "size": 108577,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/1_0.json"
+  },
+  "osm-building-1_1.json": {
+    "sha256": "8f97d21d516b3e263c3f37b3f96520f9ce9add2790c3cbb691955b245a62a9ff",
+    "size": 67011,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/1_1.json"
+  },
+  "osm-building-1_2.json": {
+    "sha256": "4ebb6176d54b06e5b1a525355c716a38c5e02bb0fa4e95aa6f7c33525c207965",
+    "size": 93217,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/1_2.json"
+  },
+  "osm-building-1_3.json": {
+    "sha256": "7dcfafe20666f772c5bdb2c2e02094d40a0c2191a04ed73b08a4b42288419c62",
+    "size": 94296,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/1_3.json"
+  },
+  "osm-building-2_0.json": {
+    "sha256": "28ad3aa3a8fafc1c9b45d30079b3dafd2db98c30898edeeb405aa2a1be7e499d",
+    "size": 101167,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/2_0.json"
+  },
+  "osm-building-2_1.json": {
+    "sha256": "5f335b8cfb099effcd755e157f6501fc448657162577e5a47987c7dbddd6c584",
+    "size": 69487,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/2_1.json"
+  },
+  "osm-building-manifest.json": {
+    "sha256": "259b4b8bdaf0a626f413ef1fe6bc9541dee99e280d8f6afb2761ecc919fa6d4d",
+    "size": 1337,
+    "url": "https://raw.githubusercontent.com/patrickara1206/nexus-sao-paulo/017e59360c27ff5419e8e369882858a2ea6974fc/public/data/buildings/manifest.json"
+  },
+  "parques.geojson": {
+    "sha256": "2a1cd99991e258376cf55efc1c3912ebe4d00fe884a70f718866f725f6d56b0c",
+    "size": 270972,
+    "url": "https://raw.githubusercontent.com/vmvaz1935/bairros-sp/abe85e65e72710b9387b37b52e53923a02e2be9f/dados/camadas/parques.geojson"
+  },
+  "road_osm.gpkg": {
+    "sha256": "31f3166801c4dd240f4bf08c5ed90a845003f5fa026c3408045fd7c6ed51cc1d",
+    "size": 66674688,
+    "url": "https://raw.githubusercontent.com/gustavo-tm/faixa-azul/f5078e8510f978251142467702e1c209127fe047/dados_brutos/dado_osm.gpkg"
+  }
+}
