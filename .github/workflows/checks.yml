@@ -18,7 +18,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg tesseract-ocr fonts-dejavu-core
       - run: pip install -r backend/requirements.txt -r backend/requirements-reference.txt pytest
-      - run: python -m pytest -q
+      - run: python -m pytest -q tests ../evaluation/facade/tests
         working-directory: backend
       - name: Generate a disposable reviewer key
         run: |

@@ -696,3 +696,144 @@ def test_cached_result_becomes_inconclusive(delivery):
     with Session() as db:
         clean = without_stale_visual(db, state)
         assert not clean["result"] and not clean["candidates"] and not clean["_visual"]
+
+
+def test_sealed_study_reads_only_reviewed_derivatives(delivery, monkeypatch):
+    from pathlib import Path
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[3]))
+    from evaluation.facade.catalog import inventory, isolated, read_derivative
+    from evaluation.facade.study import reserve_blind
+
+    _, a, _, run = delivery
+    a["sealed"] = True
+    run()
+    row, _ = item_info()
+    plan = [dict(id=row.building_id, role="Enrolled", wave="Trial", selected=True)]
+    with Session() as db:
+        assert not inventory(db, plan, "Trial")
+    accept()
+    with Session() as db:
+        reviewed = inventory(db, plan, "Trial")
+        isolated(db, plan, reviewed, "Trial")
+    assert len(reviewed) == 1 and reviewed[0]["kind"] == "Q"
+    blob = read_derivative(reviewed[0])
+    assert (
+        blob.startswith(b"\xff\xd8") and sha(blob) == reviewed[0]["derivative_sha256"]
+    )
+    with Session.begin() as db:
+        grant_event(db, "item", row.id, "facade/rights", "Study withdrawal")
+    with pytest.raises(ValueError):
+        read_derivative(reviewed[0])
+    reserve_blind(plan)
+    with pytest.raises(ValueError, match="already consumed"):
+        reserve_blind(plan)
+
+
+def test_restarted_operator_processes(delivery, tmp_path):
+    """Persist each step before launching another process. No model downloads."""
+    import os
+    import secrets
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    m, a, path, run = delivery
+    m["items"] += [
+        dict(m["items"][0], external_id="again"),
+        dict(
+            m["items"][0], external_id="expired", file="never.png", sha256=sha(b"none")
+        ),
+    ]
+    for k in ["again", "expired"]:
+        a["files"][k] = deepcopy(a["files"]["one"])
+    a["files"]["expired"]["rights"]["expires_at"] = 1
+    run(False)
+    auth = tmp_path / "approval.json"
+    keys = {
+        role: secrets.token_urlsafe(36)
+        for role in ("registrar", "privacy", "identity", "rights")
+    }
+    with Session() as db:
+        uri = str(db.get_bind().url)
+    grants = {
+        role: {"roles": [role], "sha256": sha(key.encode())}
+        for role, key in keys.items()
+    }
+
+    def command(role, *args):
+        result = subprocess.run(
+            [sys.executable, "-m", "app.reference", *map(str, args)],
+            timeout=90,
+            cwd=Path(__file__).resolve().parents[2],
+            capture_output=True,
+            text=True,
+            env={
+                **os.environ,
+                "DATABASE_URL": uri,
+                "STORAGE_DIR": str(tmp_path / "media"),
+                "FACADE_REVIEW_KEY": keys[role],
+                "REFERENCE_FACADE_PRINCIPALS": json.dumps(grants),
+                "REFERENCE_FACADE_NETWORK": "0",
+                "REFERENCE_ENCODER": "resnet50",
+            },
+        )
+        assert result.returncode == 0, result.stderr
+        return json.loads(result.stdout)
+
+    batch = command(
+        "registrar",
+        "facade-ingest",
+        path,
+        auth,
+        "--approved-sha256",
+        sha(auth.read_bytes()),
+        "--apply",
+    )
+    assert batch["counts"] == {"pending": 1, "duplicate": 1, "blocked": 1}
+    assert command("registrar", "facade-resume", path, "--apply")["attempted"] == 0
+    for role in ("privacy", "identity", "rights"):
+        row, revision = item_info()
+        body = dict(
+            action=role,
+            revision=row.revision,
+            attested=True,
+            building_revision=revision,
+            reason="Synthetic workflow check",
+            derivative=row.checks["derivative"],
+        )
+        decision = tmp_path / "decision.json"
+        decision.write_text(json.dumps(body))
+        state = command(role, "facade-review", row.id, decision, "--apply")
+    assert state["status"] == "accepted"
+    try:
+        import torch
+    except ImportError:
+        torch = None
+    if (
+        torch
+        and (
+            Path(torch.hub.get_dir()) / "checkpoints" / "resnet50-11ad3fa6.pth"
+        ).exists()
+    ):
+        publish = command("registrar", "facade-resume", path, "--index", "--apply")
+        assert publish["index"]["indexed"] == 1
+        assert (
+            command("registrar", "search", tmp_path / "first.png")["candidates"][0][
+                "id"
+            ]
+            == row.building_id
+        )
+    command(
+        "rights",
+        "facade-withdraw",
+        "contract",
+        batch["contract_id"],
+        "--reason",
+        "Synthetic test ended",
+        "--apply",
+    )
+    assert not command("registrar", "search", tmp_path / "first.png")["candidates"]
+    assert command("rights", "purge")["withdrawn"] == 1
+    assert command("rights", "purge", "--apply")["objects"] == 3
+    assert command("rights", "audit", "--objects")["ok"]

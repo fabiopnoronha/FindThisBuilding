@@ -107,14 +107,18 @@ def compare(a, b):
         if np.std(cv2.imdecode(np.frombuffer(a, np.uint8), 0)) > 10:
             return 0.98
         return 0
-    orb = cv2.ORB_create(nfeatures=900)
+    return orb_score(orb_features(a), orb_features(b), da, db)
 
-    def features(blob):
-        gray = cv2.imdecode(np.frombuffer(blob, np.uint8), 0)
-        return orb.detectAndCompute(gray, None)
 
-    ka, xa = features(a)
-    kb, xb = features(b)
+def orb_features(blob):
+    """Extract once per image for repeated pairwise comparisons."""
+    gray = cv2.imdecode(np.frombuffer(blob, np.uint8), 0)
+    return cv2.ORB_create(nfeatures=900).detectAndCompute(gray, None)
+
+
+def orb_score(left, right, da, db):
+    ka, xa = left
+    kb, xb = right
     if xa is None or xb is None or len(xb) < 2:
         return 0
     matches = cv2.BFMatcher(cv2.NORM_HAMMING).knnMatch(xa, xb, k=2)

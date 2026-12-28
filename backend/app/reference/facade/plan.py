@@ -148,7 +148,7 @@ def group_locations(db, buildings):
     return {bid: key("geog-v1|" + root(bid))[:12] for bid in buildings}
 
 
-def selection(db, full=False):
+def selection(db, full=False, *, include_lot=False):
     labels = memberships(db)
     flagged = set(
         db.scalars(
@@ -220,7 +220,7 @@ def selection(db, full=False):
             left[j] -= n
             if full or j == 0:
                 for _, i in members:
-                    chosen[i] = (pool[i], area, j == 0)
+                    chosen[i] = (pool[i], area, j if include_lot else j == 0)
     return chosen, excluded, group
 
 
