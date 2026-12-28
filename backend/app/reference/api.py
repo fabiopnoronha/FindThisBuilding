@@ -42,8 +42,8 @@ from .catalog import (
     stats,
 )
 from .exports import FORMATS, Format, street_export
-from .geography import REFERENCE_DATA
 from .facade.api import router as facade_router
+from .geography import REFERENCE_DATA
 from .images import PERSPECTIVES, Photo, add_image
 from .integration import refresh
 from .normalize import street_key
@@ -199,6 +199,7 @@ def runs(limit: int = Query(30, ge=1, le=100)):
                 "scope",
                 "fingerprint",
             )
+            | {"counts": {k: v for k, v in r.counts.items() if k != "continuation"}}
             for r in db.scalars(
                 select(s.Run).order_by(s.Run.created_at.desc()).limit(limit)
             )
@@ -522,6 +523,15 @@ def detail(bid: str):
             if active
             else set()
         )
+        # Keep internal decisions, derivative revisions and proof IDs in the
+        # controlled workflow even after their underlying photos are withdrawn.
+        deliveries = db.execute(
+            select(s.FacadeItem.record_id, s.FacadeBatch.run_id)
+            .join(s.FacadeBatch)
+            .where(s.FacadeItem.building_id.in_(ids))
+        ).all()
+        acquisition_records = {record for record, _ in deliveries if record}
+        acquisition_runs = {run for _, run in deliveries}
         images = [
             photo_view(im, a, access, indexed)
             for im, a in db.execute(
@@ -530,8 +540,7 @@ def detail(bid: str):
                 .where(s.Image.building_id.in_(ids))
                 .order_by(s.Image.created_at.desc())
             )
-            if not (im.visual_attributes or {}).get("facade_item")
-            or access.permits(im, "display")
+            if not access.facade_id(im) or access.permits(im, "display")
         ]
         evidence = [
             dict(
@@ -644,6 +653,10 @@ def detail(bid: str):
                     "building_id",
                 )
                 for h in children(s.History)
+                if not h.actor.startswith("facade/")
+                and not h.action.startswith("facade_")
+                and h.run_id not in acquisition_runs
+                and (h.before or {}).get("record") not in acquisition_records
             ],
             reviews=[
                 review_data(r)
@@ -659,20 +672,26 @@ def detail(bid: str):
 def image_file(iid: str, size: str = "thumbnail"):
     if size not in ("thumbnail", "model"):
         raise HTTPException(422, "Tamanho inválido.")
-    with Session() as db:
-        image = db.get(s.Image, iid)
-        if (
-            not image
-            or image.status == "rejected"
-            or not Access(db).permits(image, "display")
-        ):
-            raise HTTPException(404, "Imagem indisponível.")
-        asset = db.get(s.ImageAsset, image.asset_id)
-        path = asset.model_image if size == "model" else asset.thumbnail
-        try:
-            blob = objects().get(path)
-        except (FileNotFoundError, ValueError):
-            raise HTTPException(404, "Imagem indisponível.")
+
+    def permitted_path():
+        with Session() as db:
+            image = db.get(s.Image, iid)
+            if (
+                not image
+                or image.status == "rejected"
+                or not Access(db).permits(image, "display")
+            ):
+                raise HTTPException(404, "Imagem indisponível.")
+            asset = db.get(s.ImageAsset, image.asset_id)
+            return asset.model_image if size == "model" else asset.thumbnail
+
+    path = permitted_path()
+    try:
+        blob = objects().get(path)
+    except (OSError, ValueError):
+        raise HTTPException(404, "Imagem indisponível.") from None
+    if path != permitted_path():
+        raise HTTPException(409, "A imagem mudou.")
     return Response(
         blob,
         media_type="image/jpeg",

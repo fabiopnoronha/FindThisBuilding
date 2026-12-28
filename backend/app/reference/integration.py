@@ -114,9 +114,35 @@ def visual_candidates(state, folder, limit):
         return None
     groups = [m["origin"] for m in items]
     with Session() as db:
-        return search(
+        result = search(
             db, [(folder / m["key"]).read_bytes() for m in items], query_groups=groups
         )
+        if result["candidates"]:
+            result["_versions"] = {
+                row["id"]: support_version(db, db.get(s.Image, row["id"]))
+                for row in result["candidates"][0]["support"]
+            }
+        return result
+
+
+def support_version(db, image):
+    """Do not revive an earlier score after reapproval or a stronger mask."""
+    from .registry import digest
+
+    if image is None:
+        return None
+    asset = db.get(s.ImageAsset, image.asset_id)
+    iid = (image.visual_attributes or {}).get("facade_item")
+    item = db.get(s.FacadeItem, iid) if iid else None
+    return digest(
+        [
+            image.building_id,
+            image.category,
+            asset.model_image,
+            asset.family_id,
+            item.revision if item else None,
+        ]
+    )
 
 
 def without_stale_visual(db, state):
@@ -136,6 +162,10 @@ def without_stale_visual(db, state):
                 not image
                 or image.status != "approved"
                 or not access.permits(image, "machine_learning")
+                or (
+                    "versions" in support
+                    and support["versions"].get(iid) != support_version(db, image)
+                )
             ):
                 break
             if not db.scalar(

@@ -12,7 +12,7 @@ from sqlalchemy import select
 
 from ..web import normalize
 from .geography import REFERENCE_DATA
-from .schema import Permission, Source
+from .schema import FacadeItem, Permission, Source
 
 REGISTRY = yaml.safe_load(
     (REFERENCE_DATA / "sources.yaml").read_text(encoding="utf-8")
@@ -196,8 +196,25 @@ class Access:
             "1",
         )
 
+    def facade_id(self, image):
+        # Image annotations alone must never turn a controlled item into a legacy image.
+        marker = (image.visual_attributes or {}).get("facade_item")
+        if marker:
+            return marker
+        if not hasattr(self, "_bindings"):
+            self._bindings = dict(
+                self.db.execute(
+                    select(FacadeItem.image_id, FacadeItem.id).where(
+                        FacadeItem.image_id.is_not(None)
+                    )
+                ).all()
+            )
+        return self._bindings.get(image.id)
+
     def permits(self, image, action):
-        item_id = (image.visual_attributes or {}).get("facade_item")
+        item_id = self.facade_id(image)
+        if item_id and item_id != (image.visual_attributes or {}).get("facade_item"):
+            return False
         base = {
             "evaluation": "machine_learning",
             "catalog": "store_image",

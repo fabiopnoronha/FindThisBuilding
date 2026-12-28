@@ -42,6 +42,7 @@ export type Item = {
   status: string;
   detail: string | null;
   provider: string;
+  contract: string;
   reviewable: boolean;
   credit: string;
   license: string;

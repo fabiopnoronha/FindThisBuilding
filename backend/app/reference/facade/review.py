@@ -13,6 +13,7 @@ from ..registry import Access, digest, stable
 from ..reviews import Change, apply
 from ..storage import objects
 from .intake import forget_keys, reserve_keys, sha
+from .plan import TARGET
 from .policy import Strict, lock
 
 
@@ -46,6 +47,8 @@ def invalidate(db, bid):
 def reset(db, item, reason):
     image = db.get(s.Image, item.image_id)
     image.status = "pending"
+    db.execute(delete(s.Embedding).where(s.Embedding.asset_id == image.asset_id))
+    db.get(s.ImageAsset, image.asset_id).embedding_status = "pending"
     item.status = "held" if item.checks.get("related_families") else "pending"
     item.checks = {
         k: v
@@ -64,6 +67,7 @@ def independent(db, item, image):
     """Only a single site may count a capture / parent / syndication chain."""
     access = Access(db)
     current = db.get(s.ImageAsset, image.asset_id)
+    peers = []
     for other, im, asset in db.execute(
         select(s.FacadeItem, s.Image, s.ImageAsset)
         .join(s.Image, s.Image.id == s.FacadeItem.image_id)
@@ -72,9 +76,15 @@ def independent(db, item, image):
     ):
         if not access.permits(im, "store_image"):
             continue
-        if asset.family_id == current.family_id or any(
-            item.provenance[k] == other.provenance[k]
-            for k in ("parent", "capture", "syndication", "session")
+        if (
+            asset.family_id == current.family_id
+            or any(
+                item.provenance[k] == other.provenance[k]
+                for k in ("syndication", "session")
+            )
+            or {item.provenance["parent"], item.provenance["capture"]}.intersection(
+                (other.provenance["parent"], other.provenance["capture"])
+            )
         ):
             raise ValueError("Shared origin")
         if (
@@ -82,6 +92,35 @@ def independent(db, item, image):
             and other.provenance["captured_on"] == item.provenance["captured_on"]
         ):
             raise ValueError("Shared capture date")
+        if other.building_id == item.building_id:
+            batch = db.get(s.FacadeBatch, other.batch_id)
+            if access.permits(im, "evaluation" if batch.sealed else "machine_learning"):
+                peers.append(other)
+    kind = item.provenance["kind"]
+    n = TARGET.archive_views if kind == "archive" else TARGET.field_views
+    if sum(p.provenance["kind"] == kind for p in peers) >= n:
+        raise ValueError("No unfilled assignments for this capture process")
+    sealed = db.get(s.FacadeBatch, item.batch_id).sealed
+    for peer in peers:
+        if db.get(s.FacadeBatch, peer.batch_id).sealed != sealed:
+            raise ValueError("Keep study and live subjects separate")
+        if (
+            sealed
+            and peer.provenance["kind"] != kind
+            and (
+                peer.provider == item.provider
+                or any(
+                    peer.provenance[k] == item.provenance[k]
+                    for k in ("photographer", "route", "campaign")
+                )
+            )
+        ):
+            raise ValueError("Independent crews and organizations required")
+    if len(peers) + 1 == TARGET.views and (
+        len({p.provenance["angle"] for p in [*peers, item]}) < 3
+        or len({p.provider for p in [*peers, item]}) < 2
+    ):
+        raise ValueError("Incomplete coverage of angles or organizations")
 
 
 def decide(db, iid, decision, actor):
@@ -103,7 +142,8 @@ def decide(db, iid, decision, actor):
         or decision.derivative != asset.model_image.rsplit("/", 1)[1]
     ):
         raise StaleDataError()
-    if not decision.attested or actor == batch.approved_by:
+    contract = db.get(s.FacadeContract, batch.contract_id)
+    if not decision.attested or actor in (batch.approved_by, contract.approved_by):
         raise ValueError("Independent signed decision required")
     action = decision.action
     checks = item.checks.copy()
@@ -204,7 +244,11 @@ def decide(db, iid, decision, actor):
 
 def remask(iid, revision, masks, reason, actor):
     """Add masks to an existing claim. Never replace the original or remove old masks."""
-    if not masks or len(reason.strip()) < 8:
+    if (
+        not isinstance(masks, list)
+        or len(masks) > 80
+        or not 8 <= len(reason.strip()) <= 400
+    ):
         raise ValueError("Additional masks and reason required")
 
     def state(db):
@@ -227,10 +271,13 @@ def remask(iid, revision, masks, reason, actor):
 
     with Session() as db:
         item, im, asset = state(db)
+        additions = [*item.checks.get("required_masks", []), *masks]
+        if not additions:
+            raise ValueError("Additional masks required")
         photo = Photo(
             rights=im.rights,
             category="exterior_facade",
-            masks=[*asset.mask_regions, *[Mask.model_validate(x) for x in masks]],
+            masks=[*asset.mask_regions, *[Mask.model_validate(x) for x in additions]],
             detect_faces=False,
         )
     meta, model, thumb, attrs = prepare(objects().get(asset.original), photo)
@@ -259,6 +306,7 @@ def remask(iid, revision, masks, reason, actor):
             **item.checks,
             "derivative": sha(model),
             "privacy_flags": meta["quality"]["flags"],
+            "required_masks": [],
         }
         db.execute(delete(s.Embedding).where(s.Embedding.asset_id == asset.id))
         db.add(

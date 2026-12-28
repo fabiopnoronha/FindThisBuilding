@@ -97,8 +97,13 @@ def difference(a, b):
     return (int(a["hash"], 16) ^ int(b["hash"], 16)).bit_count()
 
 
-def compare(a, b):
-    da, db = descriptor(a), descriptor(b)
+def comparison_input(blob):
+    return descriptor(blob), orb_features(blob)
+
+
+def compare(a, b, *, prepared=None):
+    da = prepared[0] if prepared else descriptor(a)
+    db = descriptor(b)
     if (
         difference(da, db) <= 3
         and np.linalg.norm(np.array(da["embedding"]) - db["embedding"]) < 0.55
@@ -107,7 +112,9 @@ def compare(a, b):
         if np.std(cv2.imdecode(np.frombuffer(a, np.uint8), 0)) > 10:
             return 0.98
         return 0
-    return orb_score(orb_features(a), orb_features(b), da, db)
+    return orb_score(
+        prepared[1] if prepared else orb_features(a), orb_features(b), da, db
+    )
 
 
 def orb_features(blob):

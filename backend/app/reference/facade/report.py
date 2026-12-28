@@ -90,8 +90,7 @@ def inventory(db):
         waiting = Counter()
         for item, batch, contract in rows[site.id]:
             status = item.status
-            if status not in ("blocked", "duplicate", "purged"):
-                count["reserved_cents"] += item.schedule.get("fee_cents", 0)
+            count["reserved_cents"] += item.checks.get("reserved_cents", 0)
             if item.record_id:
                 count["downloaded"] += 1
             image = db.get(s.Image, item.image_id) if item.image_id else None

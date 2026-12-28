@@ -157,6 +157,13 @@ def selection(db, full=False, *, include_lot=False):
             )
         )
     )
+    buffer = set(
+        db.scalars(
+            select(s.Membership.building_id).where(
+                s.Membership.kind == "project", s.Membership.zone == "buffer"
+            )
+        )
+    )
     pool = {}
     areas = defaultdict(list)
     excluded = Counter()
@@ -167,7 +174,7 @@ def selection(db, full=False, *, include_lot=False):
             excluded["review"] += 1
             continue
         if not labels[b.id]:
-            excluded["outside"] += 1
+            excluded["buffer" if b.id in buffer else "outside"] += 1
             continue
         if len(labels[b.id]) != 1:
             excluded["overlap"] += 1

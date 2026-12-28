@@ -317,6 +317,7 @@ class Research:
                     "model": result["model"],
                     "building_id": match["id"],
                     "images": [item["id"] for item in match["support"]],
+                    "versions": result.get("_versions", {}),
                 }
                 self.s["reference_match"] = {
                     "building_id": match["id"],

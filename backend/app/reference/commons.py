@@ -1,9 +1,9 @@
 """Wikimedia Commons discovery. Proximity is only a lead, never an image association."""
 
 import os
-from email.utils import parsedate_to_datetime
 import ssl
 import time
+from email.utils import parsedate_to_datetime
 from urllib.parse import urlsplit
 
 import httpx
@@ -40,6 +40,8 @@ def metadata(page):
     if (
         urlsplit(image).hostname != "upload.wikimedia.org"
         or urlsplit(link).hostname != "commons.wikimedia.org"
+        or urlsplit(link).query
+        or urlsplit(image).query
     ):
         return None
     return {
@@ -52,6 +54,14 @@ def metadata(page):
         "credit": field("Artist"),
         "license_url": field("LicenseUrl"),
     }
+
+
+class CommonsBusy(TimeoutError):
+    """Shared provider cooldown. Preserve retryability without retaining private response bodies."""
+
+    def __init__(self, delay):
+        super().__init__("Commons cooldown")
+        self.delay = max(1, delay)
 
 
 class Commons:
@@ -75,26 +85,29 @@ class Commons:
         """The shared database serializes callers. No network I/O while holding the lock."""
         from .facade.policy import lock
 
-        with Session.begin() as db:
-            source, grant = current_grant(db, "commons")
-            if not grant.external_links:
-                raise ValueError("source_disabled")
-            slot = lock(db, "commons")
-            start = max(time.time(), slot.value)
-            if delay:
-                slot.value = max(start, time.time() + delay)
-                return
-            wait = max(0, start - time.time())
-            if time.monotonic() + wait >= self.deadline:
-                raise TimeoutError("Commons cooldown")
-            rate = min(1.0, float(source.limits.get("downloads_per_second", 1)))
-            if rate <= 0:
-                raise ValueError("source_disabled")
-            slot.value = start + 1 / rate
-        if wait:
+        # Recheck after every wait. A different worker may have received Retry-After.
+        while True:
+            with Session.begin() as db:
+                source, grant = current_grant(db, "commons")
+                if not grant.external_links:
+                    raise ValueError("source_disabled")
+                slot = lock(db, "commons")
+                now = time.time()
+                if delay:
+                    slot.value = max(slot.value, now + delay)
+                    return
+                wait = max(0, slot.value - now)
+                if time.monotonic() + wait >= self.deadline:
+                    raise CommonsBusy(wait)
+                if not wait:
+                    rate = min(1.0, float(source.limits.get("downloads_per_second", 1)))
+                    if rate <= 0:
+                        raise ValueError("source_disabled")
+                    slot.value = now + 1 / rate
+                    return
             time.sleep(wait)
 
-    def get(self, url, params=None):
+    def get(self, url, params=None, *, authorize=None):
         if url != ENDPOINT and (
             urlsplit(validate_url(url)).hostname != "upload.wikimedia.org"
             or not urlsplit(url).path.startswith("/wikipedia/commons/")
@@ -104,6 +117,8 @@ class Commons:
             raise TimeoutError("Commons request limit")
         self.remaining -= 1
         self.pace()
+        if authorize:
+            authorize()
         with httpx.Client(
             verify=ssl.create_default_context(),
             timeout=max(0.1, min(25, self.deadline - time.monotonic())),
@@ -126,6 +141,7 @@ class Commons:
                     except (ValueError, OverflowError, TypeError):
                         delay = 60
                     self.pace(max(1, delay))
+                    raise CommonsBusy(delay)
                 response.raise_for_status()
                 limit = 2_000_000 if url == ENDPOINT else MAX_BYTES
                 data = bytearray()
@@ -157,6 +173,7 @@ class Commons:
         if data.get("error"):
             if data["error"].get("code") == "maxlag":
                 self.pace(60)
+                raise CommonsBusy(60)
             raise ValueError("Commons could not complete the query")
         self.continuation = {
             k: v
@@ -244,8 +261,7 @@ class Commons:
             in ("creativecommons.org", "www.creativecommons.org")
         ):
             raise ValueError("license_drift")
-        authorize()
-        return self.get(photo.original_url)
+        return self.get(photo.original_url, authorize=authorize)
 
     def acquire(self, bid, page_id, photo: Photo):
         from .registry import permit_image

@@ -37,13 +37,14 @@ export function SignOff({
     setError("");
     setBusy(true);
     try {
-      await authenticated(
+      const result = await authenticated(
         path,
         String(data.get("key")),
         path === "/plan"
           ? {}
           : { ...body, reason: data.get("reason"), attested: true },
       );
+      await result.json();
       form.reset();
       saved();
     } catch (e) {
@@ -340,6 +341,13 @@ export function SiteReview({
             <h3>
               {item.provider} · {stageLabels[item.status] || "Conferir"}
             </h3>
+            <details className="facade-summary">
+              <summary>Dados da entrega</summary>
+              <small>
+                Item {item.id} · revisão {item.revision}
+              </small>
+              <small>Contrato {item.contract}</small>
+            </details>
             {item.detail && (
               <p>
                 {holdReasons[item.detail] ||

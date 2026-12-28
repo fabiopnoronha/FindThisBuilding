@@ -184,6 +184,7 @@ export default function Facades({ open }: { open: (id: string) => void }) {
             <small>Limite autorizado da coleta</small>
             <strong>{money(data.budget_cents)}</strong>
             <p>{money(t.reserved_cents)} reservados</p>
+            {area && <p>{money(details.reserved_cents)} no bairro</p>}
             <p>
               {data.cents_per_accepted == null
                 ? "Custo por foto ainda indisponível"
@@ -258,8 +259,9 @@ export default function Facades({ open }: { open: (id: string) => void }) {
               <div className="facade-guide">
                 <ShieldCheck />
                 <p>
-                  Confira cada entrada antes de solicitar fotos. Imagens aéreas
-                  ficam fora da meta.
+                  {data.expansion_ready
+                    ? "Etapa inicial concluída. A ampliação exige uma nova autorização."
+                    : "Confira cada entrada antes de solicitar fotos. Imagens aéreas ficam fora da meta."}
                 </p>
               </div>
               {selected.map((site) => (

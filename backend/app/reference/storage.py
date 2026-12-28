@@ -4,7 +4,7 @@ import hashlib
 import os
 import re
 import tempfile
-from functools import lru_cache
+from functools import lru_cache, wraps
 from pathlib import Path
 
 from ..config import STORE
@@ -12,7 +12,28 @@ from ..config import STORE
 KEY = re.compile(r"(?:sealed/)?(original|thumbnail|model|orthophoto)/([0-9a-f]{64})\Z")
 
 
+def guarded_storage_call(operation):
+    """Map optional S3 SDK errors to retryable, sanitized storage errors."""
+
+    @wraps(operation)
+    def call(*args, **kwargs):
+        try:
+            return operation(*args, **kwargs)
+        except Exception as exc:
+            if type(exc).__module__.split(".")[0] in {
+                "botocore",
+                "boto3",
+                "s3transfer",
+                "urllib3",
+            }:
+                raise OSError("Private storage unavailable") from None
+            raise
+
+    return call
+
+
 class ObjectStore:
+    @guarded_storage_call
     def __init__(self, root=None, bucket=None, client=None):
         self.root = Path(root or STORE / "reference").resolve()
         self.bucket = bucket
@@ -33,6 +54,7 @@ class ObjectStore:
             raise ValueError("Invalid object path")
         return path
 
+    @guarded_storage_call
     def put(self, kind, blob):
         key = kind + "/" + hashlib.sha256(blob).hexdigest()
         path = self.path(key)
@@ -55,6 +77,7 @@ class ObjectStore:
                     Path(fp.name).unlink(missing_ok=True)
         return key
 
+    @guarded_storage_call
     def get(self, key, *, limit=None):
         path = self.path(key)
         if self.bucket:
@@ -75,6 +98,7 @@ class ObjectStore:
             raise ValueError("Stored object failed integrity check")
         return blob
 
+    @guarded_storage_call
     def delete(self, key):
         path = self.path(key)
         if self.bucket:

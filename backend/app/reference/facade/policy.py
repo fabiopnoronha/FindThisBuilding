@@ -326,6 +326,8 @@ def check_file(db, delivery, terms, schedule, sealed, grant_id=None):
         "evaluation" if sealed else "live_search",
     ):
         raise ValueError("incomplete_authority")
+    if os.getenv("REFERENCE_S3_BUCKET") and not permits(data, sch, "third_party"):
+        raise ValueError("incomplete_authority")
     rights = schedule.rights
     if not (
         rights.display
@@ -339,6 +341,17 @@ def check_file(db, delivery, terms, schedule, sealed, grant_id=None):
         raise ValueError("excess_purpose")
     if (terms.source_id == "commons") != (delivery.origin == "commons"):
         raise ValueError("source_mismatch")
+    license_text = rights.license.casefold()
+    if re.search(
+        r"\b(?:nc|nd|non[ -]?commercial|no[ -]?deriv(?:ative)?s?|unknown|unverified)\b",
+        license_text,
+    ):
+        raise ValueError("license_review_required")
+    if (
+        re.search(r"\b(?:by[ -]sa|share[ -]?alike)\b", license_text)
+        and not schedule.share_alike
+    ):
+        raise ValueError("license_review_required")
     if terms.source_id == "commons":
         from ..commons import PERMITTED
 
@@ -383,6 +396,30 @@ def check_file(db, delivery, terms, schedule, sealed, grant_id=None):
     )
 
 
+def preload(access, images):
+    """Load controlled relationships once per short-lived permission snapshot."""
+    from ...db import Building
+    from .plan import eligible
+
+    ids = {im.id for im in images if (im.visual_attributes or {}).get("facade_item")}
+    if not ids:
+        return
+    stmt = (
+        select(s.FacadeItem, s.FacadeBatch, s.FacadeContract, s.FacadeSite, Building)
+        .join_from(s.FacadeItem, s.FacadeBatch)
+        .join_from(s.FacadeBatch, s.FacadeContract)
+        .join_from(s.FacadeItem, s.FacadeSite)
+        .join_from(s.FacadeItem, Building)
+        .where(s.FacadeItem.image_id.in_(ids))
+    )
+    # Retain strong references while SQLAlchemy resolves the per-image db.get calls.
+    access.controlled_rows = access.db.execute(stmt).all()
+    access.checked_sites = {}
+    for _, _, _, site, b in access.controlled_rows:
+        if site.id not in access.checked_sites:
+            access.checked_sites[site.id] = eligible(access.db, site, b)
+
+
 def controlled(access, image, item_id, action):
     """Per-use restrictions in addition to the acquisition and latest source grants."""
     from ...db import Building
@@ -393,7 +430,7 @@ def controlled(access, image, item_id, action):
     if (
         not item
         or item.image_id != image.id
-        or item.status in ("withdrawn", "rejected", "purged")
+        or item.status not in ("pending", "held", "accepted")
     ):
         return False
     batch = db.get(s.FacadeBatch, item.batch_id)
@@ -404,6 +441,8 @@ def controlled(access, image, item_id, action):
         contract.revoked_at
         or not current(terms, sch)
         or contract.source_id != image.source_id
+        or digest(terms) != contract.fingerprint
+        or sch.get("rights") != image.rights
     ):
         return False
     original = access.grants.get(batch.permission_id)
@@ -420,19 +459,29 @@ def controlled(access, image, item_id, action):
         return False
     if not permits(terms, sch, "retain_original", "derivatives", "commercial"):
         return False
+    if os.getenv("REFERENCE_S3_BUCKET") and not permits(terms, sch, "third_party"):
+        return False
     if action == "store_image":
         return True
+    site = db.get(s.FacadeSite, item.site_id)
     if not (
-        item.building_id == image.building_id
+        site
+        and item.building_id == image.building_id
+        and image.tower_id == item.provenance.get("tower_id")
+        and item.checks.get("site_fingerprint") == site.fingerprint
         and image.category == "exterior_facade"
         and image.status != "rejected"
-        and eligible(
-            db, db.get(s.FacadeSite, item.site_id), db.get(Building, item.building_id)
+        and (
+            access.checked_sites[site.id]
+            if site.id in getattr(access, "checked_sites", {})
+            else eligible(db, site, db.get(Building, item.building_id))
         )
     ):
         return False
     if action == "derivatives":
         return True
+    if item.checks.get("required_masks"):
+        return False
     if action == "review":
         return (
             item.status in ("pending", "held")
@@ -440,6 +489,21 @@ def controlled(access, image, item_id, action):
             and original.display is True
         )
     if item.status != "accepted" or image.status != "approved":
+        return False
+    reviewers = [item.checks.get(role) for role in ("privacy", "identity", "rights")]
+    if (
+        not all(reviewers)
+        or reviewers[2] in reviewers[:2]
+        or {batch.approved_by, contract.approved_by}.intersection(reviewers)
+    ):
+        return False
+    asset = db.get(s.ImageAsset, image.asset_id)
+    prefix = "sealed/" if batch.sealed else ""
+    if (
+        not asset
+        or asset.sha256 != item.sha256
+        or asset.model_image != prefix + "model/" + item.checks.get("derivative", "")
+    ):
         return False
     if action == "catalog":
         return not batch.sealed

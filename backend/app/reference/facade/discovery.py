@@ -13,6 +13,7 @@ from ..geography import transform_for
 from ..ingest import create_review
 from ..registry import current_grant, digest, stable
 from .plan import GEO, eligible
+from .policy import lock
 
 
 def discover(
@@ -49,11 +50,37 @@ def discover(
         raise ValueError("Network access disabled")
     deadline = time.monotonic() + seconds
     client = client or Commons(max_requests=requests, deadline=deadline)
-    for points in cells.values():
+    fingerprint = digest([list(cells.values()), radius, grant.id])
+    with Session.begin() as db:
+        lock(db, "facade_discovery")
+        cursor = db.scalar(
+            select(s.Run)
+            .where(
+                s.Run.kind == "facade_discovery",
+                s.Run.fingerprint == fingerprint,
+                s.Run.status == "in_progress",
+            )
+            .order_by(s.Run.created_at.desc())
+        )
+        if cursor is None:
+            cursor = s.Run(
+                kind="facade_discovery",
+                fingerprint=fingerprint,
+                status="in_progress",
+                counts={"cell": 0, "continuation": {}},
+            )
+            db.add(cursor)
+            db.flush()
+        run_id = cursor.id
+        position = cursor.counts
+    for idx, points in enumerate(cells.values()):
+        if idx < position["cell"]:
+            continue
         bid, lat, lon = points[0]
-        continuation = {}
+        continuation = position["continuation"] if idx == position["cell"] else {}
         while report["requests"] < requests and time.monotonic() < deadline:
             report["requests"] += 1
+            before = report["new_leads"]
             leads = client.query(
                 generator="geosearch",
                 ggscoord=f"{lat}|{lon}",
@@ -63,8 +90,13 @@ def discover(
                 **continuation,
             )
             with Session.begin() as db:
-                if not current_grant(db, "commons")[1].external_links:
+                lock(db, "facade_discovery")
+                cursor = db.get(s.Run, run_id)
+                active = current_grant(db, "commons")[1]
+                if not active.external_links or active.id != grant.id:
                     raise ValueError("Commons disabled")
+                if cursor.status != "in_progress" or cursor.counts != position:
+                    raise ValueError("Another discovery worker advanced this area")
                 for lead in leads:
                     if lead["page_id"] in previous:
                         continue
@@ -96,16 +128,20 @@ def discover(
                             )
                         )
                         report["new_leads"] += 1
-            if not client.continuation or continuation == client.continuation:
+                more = bool(client.continuation and continuation != client.continuation)
+                position = {
+                    "cell": idx if more else idx + 1,
+                    "continuation": client.continuation if more else {},
+                    "requests": position.get("requests", 0) + 1,
+                    "new_leads": position.get("new_leads", 0)
+                    + report["new_leads"]
+                    - before,
+                }
+                cursor.counts = position
+                if position["cell"] == len(cells):
+                    cursor.status = "completed"
+            if not more:
                 break
             continuation = client.continuation
-    with Session.begin() as db:
-        db.add(
-            s.Run(
-                kind="facade_discovery",
-                fingerprint=digest([sorted(cells), radius]),
-                status="completed",
-                counts=report,
-            )
-        )
+    report["remaining_cells"] = len(cells) - position["cell"]
     return report

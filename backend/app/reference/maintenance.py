@@ -7,9 +7,9 @@ from sqlalchemy import delete, select
 
 from ..db import Session
 from . import schema as s
-from .registry import ORTHOPHOTO_MANIFESTS, Access, current_grant, valid_grant, digest
-from .storage import objects
 from .facade.policy import lock
+from .registry import ORTHOPHOTO_MANIFESTS, Access, current_grant, digest, valid_grant
+from .storage import objects
 
 
 def revoke(code):
@@ -60,12 +60,14 @@ def purge(apply=False):
                         before={"image_id": im.id, "record": im.record_id},
                     )
                 )
-                item_id = (im.visual_attributes or {}).get("facade_item")
+                item_id = access.facade_id(im)
                 if item_id:
                     item = db.get(s.FacadeItem, item_id)
                     item.status = "purged"
                     item.provenance = {}
-                    item.checks = {}
+                    item.checks = {
+                        "reserved_cents": item.checks.get("reserved_cents", 0)
+                    }
                     item.schedule = {}
                     task = db.scalar(
                         select(s.Review).where(
@@ -107,7 +109,7 @@ def purge(apply=False):
                 for v in json.loads((REFERENCE_DATA / manifest).read_text()).values()
             )
         if apply:
-            from .facade.intake import reserve_keys, forget_keys
+            from .facade.intake import forget_keys, reserve_keys
 
             reserve_keys(db, keys - keep)
             forget_keys(db, keep)

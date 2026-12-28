@@ -415,7 +415,7 @@ def image_action(db, b, body, actor, controlled_id=None):
     image = db.get(s.Image, body.image_id)
     if not image or image.building_id != b.id:
         raise ValueError("Unknown photograph")
-    controlled = (image.visual_attributes or {}).get("facade_item")
+    controlled = Access(db).facade_id(image)
     if controlled and controlled != controlled_id:
         raise ValueError("Use the controlled acquisition review")
     previous = {"status": image.status, "category": image.category, "building_id": b.id}

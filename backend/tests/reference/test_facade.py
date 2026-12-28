@@ -29,6 +29,7 @@ from app.reference.vision import reindex
 def delivery(buildings, pixels, tmp_path, monkeypatch, grant):
     monkeypatch.setenv("REFERENCE_COMMERCIAL", "true")
     monkeypatch.setenv("REFERENCE_FACADE_BUDGET_CENTS", "0")
+    monkeypatch.setenv("REFERENCE_FACADE_NETWORK", "0")
     with Session.begin() as db:
         b = db.get(Building, buildings[0])
         b.status = b.address_status = "verified"
@@ -837,3 +838,191 @@ def test_restarted_operator_processes(delivery, tmp_path):
     assert command("rights", "purge")["withdrawn"] == 1
     assert command("rights", "purge", "--apply")["objects"] == 3
     assert command("rights", "audit", "--objects")["ok"]
+
+
+def test_stronger_mask_on_second_delivery_disables_existing_vector(delivery):
+    m, a, _, run = delivery
+    result = run()
+    accept()
+    original, _ = item_info()
+    assert reindex(model=SmallEncoder())["indexed"] == 1
+    second = dict(
+        m["items"][0],
+        external_id="replacement",
+        masks=[dict(left=0, top=0, right=0.4, bottom=0.4)],
+    )
+    m["items"] = [second]
+    a["files"] = {"replacement": a["files"]["one"]}
+    assert run(False)["preflight"] == {"duplicate": 1}
+    assert item_info()[0].status == "accepted"
+    assert run()["counts"] == {"duplicate": 1}
+    current, _ = item_info(result["batch_id"])
+    assert current.status == "pending" and current.detail == "privacy_conflict"
+    with Session() as db:
+        image = db.get(s.Image, current.image_id)
+        access = Access(db)
+        assert not any(
+            access.permits(image, k) for k in ("review", "display", "machine_learning")
+        )
+        assert not db.scalar(select(s.Embedding))
+    remask(
+        current.id,
+        current.revision,
+        [],
+        "Apply stricter supplier redaction",
+        "facade/another",
+    )
+    changed, _ = item_info()
+    assert (
+        changed.checks["derivative"] != original.checks["derivative"]
+        and not changed.checks["required_masks"]
+    )
+    assert accept()["status"] == "accepted"
+
+
+def test_stronger_masks_in_first_batch_are_combined_before_preview(delivery):
+    m, a, _, run = delivery
+    second = dict(
+        m["items"][0],
+        external_id="another",
+        masks=[dict(left=0, top=0, right=0.2, bottom=0.25)],
+    )
+    m["items"].append(second)
+    a["files"]["another"] = deepcopy(a["files"]["one"])
+    assert run()["counts"] == {"duplicate": 1, "pending": 1}
+    with Session() as db:
+        assert second["masks"][0] in db.scalar(select(s.ImageAsset)).mask_regions
+
+
+def test_cannot_erase_seal_or_rebind_to_corrected_address(delivery, client):
+    _, a, _, run = delivery
+    a["sealed"] = True
+    run()
+    accept()
+    row, _ = item_info()
+    response = client.get("/api/v1/reference/buildings/" + row.building_id)
+    assert row.id not in response.text and row.image_id not in response.text
+    with Session.begin() as db:
+        im = db.get(s.Image, row.image_id)
+        im.visual_attributes = {}
+    with Session() as db:
+        im = db.get(s.Image, row.image_id)
+        assert not Access(db).permits(im, "display") and not Access(db).permits(
+            im, "machine_learning"
+        )
+        assert not inspect_catalog(db)["ok"]
+    with Session.begin() as db:
+        im = db.get(s.Image, row.image_id)
+        im.visual_attributes = {"facade_item": row.id}
+        b = db.get(Building, row.building_id)
+        b.payload = {**b.payload, "number": "777"}
+        db.flush()
+        check_site(db, row.site_id, b.revision, "facade/planner", "Address reconfirmed")
+        assert not Access(db).permits(im, "evaluation")
+
+
+@pytest.mark.parametrize(
+    "license_text", ["CC BY-NC 4.0", "CC BY-ND 2.0", "Unknown", "CC BY-SA 4.0"]
+)
+def test_incompatible_license_text_before_read(delivery, monkeypatch, license_text):
+    _, a, _, run = delivery
+    a["files"]["one"]["rights"]["license"] = license_text
+    monkeypatch.setattr(
+        intake, "read_local", lambda *args: pytest.fail("Should not read")
+    )
+    assert run()["counts"] == {"blocked": 1}
+
+
+def test_shared_commons_cooldown_and_deadline():
+    import httpx
+
+    from app.reference.commons import Commons, CommonsBusy
+
+    sent = []
+
+    def limited(request):
+        sent.append(request)
+        return httpx.Response(429, headers={"Retry-After": "125"})
+
+    for _ in range(2):
+        c = Commons(
+            "test@example.org",
+            transport=httpx.MockTransport(limited),
+            deadline=time.monotonic() + 10,
+        )
+        with pytest.raises(CommonsBusy):
+            c.query(pageids=1)
+    assert len(sent) == 1
+    with Session() as db:
+        assert db.get(s.FacadeControl, "commons").value >= time.time() + 115
+
+
+def test_discovery_continues_at_prior_page(delivery):
+    from app.reference.facade.discovery import discover
+
+    class Client:
+        continuation = {}
+        calls = []
+
+        def query(self, **params):
+            self.calls.append(params)
+            self.continuation = (
+                {"ggscontinue": "opaque"} if len(self.calls) == 1 else {}
+            )
+            return []
+
+    client = Client()
+    first = discover(client=client, requests=1, network=True, apply=True)
+    assert first["remaining_cells"] == 1
+    second = discover(client=client, requests=1, network=True, apply=True)
+    assert second["remaining_cells"] == 0 and client.calls[1]["ggscontinue"] == "opaque"
+    with Session() as db:
+        run = db.scalar(select(s.Run).where(s.Run.kind == "facade_discovery"))
+        assert run.status == "completed" and run.counts["requests"] == 2
+
+
+def test_refuse_unapproved_object_processor_and_invalid_limits(delivery, monkeypatch):
+    _, _, _, run = delivery
+    for options in (dict(limit=0), dict(seconds=600), dict(network=True)):
+        with pytest.raises(ValueError):
+            run(**options)
+    with Session() as db:
+        assert db.scalar(select(s.FacadeBatch)) is None
+    monkeypatch.setenv("REFERENCE_S3_BUCKET", "no-transfer")
+    monkeypatch.setattr(
+        intake, "read_local", lambda *args: pytest.fail("no storage permission")
+    )
+    monkeypatch.setattr(intake, "objects", lambda: pytest.fail("no S3 connection"))
+    assert run()["counts"] == {"blocked": 1}
+
+
+def test_reapproval_does_not_restore_old_cached_match(delivery):
+    from app.reference.integration import support_version, without_stale_visual
+
+    *_, run = delivery
+    run()
+    accept()
+    model = reindex(model=SmallEncoder())["model"]
+    row, _ = item_info()
+    with Session() as db:
+        version = support_version(db, db.get(s.Image, row.image_id))
+    state = {
+        "_reference_support": {
+            "model": model,
+            "images": [row.image_id],
+            "versions": {row.image_id: version},
+            "building_id": row.building_id,
+        },
+        "result": {"building_name": "Synthetic building"},
+    }
+    remask(
+        row.id,
+        row.revision,
+        [dict(left=0.1, top=0.1, right=0.2, bottom=0.2)],
+        "Additional test mask",
+        "facade/privacy",
+    )
+    accept()
+    reindex(model=SmallEncoder())
+    with Session() as db:
+        assert not without_stale_visual(db, state)["result"]

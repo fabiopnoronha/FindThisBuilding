@@ -9,7 +9,10 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
+import cv2
 import httpx
+from PIL import Image as PILImage
+from PIL import UnidentifiedImageError
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm.exc import StaleDataError
 
@@ -17,7 +20,7 @@ from ... import media
 from ...config import MAX_BYTES
 from ...db import Building, Session
 from .. import schema as s
-from ..images import add_image, prepare
+from ..images import Mask, add_image, prepare
 from ..registry import Access, current_grant, digest, stable
 from ..storage import objects
 from .plan import eligible, location
@@ -139,6 +142,48 @@ def reason(exc):
     return "invalid_input_or_permission"
 
 
+def stronger_masks(db, existing, delivery, actor):
+    """A newly authorized copy can add protection but cannot relax any old mask."""
+    if not delivery.masks:
+        return
+    extra = list(existing.checks.get("required_masks", []))
+    masks = existing.checks.get("submitted_masks", []) + extra
+    if existing.image_id:
+        image = db.get(s.Image, existing.image_id)
+        masks = db.get(s.ImageAsset, image.asset_id).mask_regions + extra
+    changed = False
+    for region in delivery.masks:
+        if not any(
+            m["left"] <= region.left
+            and m["top"] <= region.top
+            and m["right"] >= region.right
+            and m["bottom"] >= region.bottom
+            for m in masks
+        ):
+            extra.append(region.model_dump())
+            changed = True
+    if not changed:
+        return
+    if existing.image_id:
+        from .review import reset
+
+        reset(db, existing, "privacy_conflict")
+    elif existing.status == "processing":
+        # Prevent publication by a worker that decoded under a previous mask.
+        existing.lease = None
+        existing.next_try = 0
+        existing.status = "retry"
+    existing.checks = {**existing.checks, "required_masks": extra}
+    db.add(
+        s.History(
+            building_id=existing.building_id,
+            actor=actor,
+            action="facade_privacy_hold",
+            reason="An approved delivery requires stronger masks",
+        )
+    )
+
+
 def register_batch(db, manifest, md, approval, ad, actor, apply):
     terms = approval.terms
     if (
@@ -170,7 +215,7 @@ def register_batch(db, manifest, md, approval, ad, actor, apply):
         raise ValueError("Revoked or conflicting contract")
     rows = []
     amount = 0
-    seen = set()
+    seen = {}
     totals = Counter()
     for v in manifest.items:
         item_id = item_key(manifest.provider, v)
@@ -188,11 +233,25 @@ def register_batch(db, manifest, md, approval, ad, actor, apply):
         try:
             check_file(db, v, terms, schedule, approval.sealed, grant.id)
             site, b = assignment(db, v)
-            checks = location(db, b, v)
-            if v.sha256 in seen or db.scalar(
+            checks = {
+                **location(db, b, v),
+                "site_fingerprint": site.fingerprint,
+                "submitted_masks": [m.model_dump() for m in v.masks],
+            }
+            origin = seen.get(v.sha256) or db.scalar(
+                select(s.FacadeItem).where(
+                    s.FacadeItem.sha256 == v.sha256,
+                    s.FacadeItem.status.in_(
+                        ("queued", "retry", "processing", "pending", "held", "accepted")
+                    ),
+                )
+            )
+            if origin or db.scalar(
                 select(s.ImageAsset.id).where(s.ImageAsset.sha256 == v.sha256)
             ):
                 status, detail = "duplicate", "duplicate_original"
+                if apply and origin:
+                    stronger_masks(db, origin, v, actor)
             elif db.scalar(
                 select(s.FacadeItem.id).where(
                     s.FacadeItem.sha256 == v.sha256,
@@ -201,7 +260,7 @@ def register_batch(db, manifest, md, approval, ad, actor, apply):
             ):
                 raise ValueError("origin_conflict")
             else:
-                seen.add(v.sha256)
+                checks["reserved_cents"] = schedule.fee_cents
                 amount += schedule.fee_cents
         except ValueError as e:
             status, detail = "blocked", reason(e)
@@ -226,6 +285,8 @@ def register_batch(db, manifest, md, approval, ad, actor, apply):
                 detail=detail,
             )
         )
+        if status == "queued":
+            seen[v.sha256] = rows[-1]
     over = reserved(db) + amount > budget_cents()
     if apply:
         if over:
@@ -301,6 +362,12 @@ def precheck(db, item, v):
         batch.sealed,
         batch.permission_id,
     )
+    if item.checks.get("required_masks"):
+        photo.masks.extend(
+            Mask.model_validate(m) for m in item.checks["required_masks"]
+        )
+        if len(photo.masks) > 80:
+            raise ValueError("privacy_conflict")
     return photo, batch
 
 
@@ -372,15 +439,19 @@ class Staged:
 def candidates(db):
     access = Access(db)
     # Include other sites even when pHash disagrees. A crop can change every bit.
+    from .policy import preload
+
     refs = {}
-    for im, asset in db.execute(
+    rows = db.execute(
         select(s.Image, s.ImageAsset)
         .join(s.ImageAsset)
         .where(
             s.Image.status != "rejected",
             s.Image.perspective.in_(("building", "common")),
         )
-    ):
+    ).all()
+    preload(access, (im for im, _ in rows))
+    for im, asset in rows:
         if access.permits(im, "derivatives"):
             refs[asset.id] = (asset.family_id, asset.thumbnail, im.id)
     return refs
@@ -388,15 +459,31 @@ def candidates(db):
 
 def compare_copies(thumb, refs, deadline):
     matches = set()
-    for family, path, iid in refs.values():
+    from .policy import preload
+
+    # No unbounded cache of private image descriptors. Revalidate small pages
+    # immediately before reading and recheck the full snapshot before commit.
+    entries = list(refs.values())
+    prepared = media.comparison_input(thumb)
+    for start in range(0, len(entries), 16):
+        page = entries[start : start + 16]
         if time.monotonic() > deadline:
             raise TimeoutError()
         with Session() as db:
-            im = db.get(s.Image, iid)
-            if not im or not Access(db).permits(im, "derivatives"):
-                continue
-        if media.compare(thumb, objects().get(path)) >= 0.76:
-            matches.add(family)
+            access = Access(db)
+            images = list(
+                db.scalars(select(s.Image).where(s.Image.id.in_([e[2] for e in page])))
+            )
+            preload(access, images)
+            if len(page) != len(images) or any(
+                not access.permits(im, "derivatives") for im in images
+            ):
+                raise OSError("Comparison scope changed")
+        for family, path, _ in page:
+            if time.monotonic() > deadline:
+                raise TimeoutError()
+            if media.compare(thumb, objects().get(path), prepared=prepared) >= 0.76:
+                matches.add(family)
     return matches
 
 
@@ -469,6 +556,7 @@ def persist(iid, v, lease, photo, sealed, data, deadline):
         item.checks = {
             **item.checks,
             "privacy_flags": flags,
+            "required_masks": [],
             "related_families": sorted(copies),
             "derivative": keys["model"].rsplit("/", 1)[-1],
         }
@@ -523,7 +611,7 @@ def resume(
             return summary(db, batch)
         if not actor:
             raise PermissionError("Registrar required")
-    from ..commons import Commons
+    from ..commons import Commons, CommonsBusy
 
     deadline = time.monotonic() + seconds
     consumed = attempted = 0
@@ -561,6 +649,8 @@ def resume(
                 data = read_local(root, v.file, MAX_BYTES)
             consumed += len(data)
             persist(iid, v, lease, photo, sealed, data, deadline)
+        except (PILImage.DecompressionBombError, UnidentifiedImageError, cv2.error):
+            retry(iid, lease, "invalid_file")
         except (ValueError, SyntaxError, OverflowError, TypeError) as exc:
             retry(iid, lease, reason(exc))
         except (
@@ -570,6 +660,9 @@ def resume(
             PermissionError,
         ):
             retry(iid, lease, "unavailable_file", 5)
+        except CommonsBusy as exc:
+            retry(iid, lease, "provider_unavailable", exc.delay)
+            break
         except httpx.HTTPStatusError as exc:
             code = exc.response.status_code
             retry(
@@ -602,6 +695,10 @@ def ingest(
     limit=25,
     seconds=120,
 ):
+    if not 1 <= limit <= 250 or not 1 <= seconds <= 240:
+        raise ValueError("Invalid job bounds")
+    if apply and network and os.getenv("REFERENCE_FACADE_NETWORK") != "1":
+        raise ValueError("Network disabled")
     raw = file_bytes(Path(path), 4 * 1024**2)
     manifest = Manifest.model_validate_json(raw)
     md = sha(raw)
