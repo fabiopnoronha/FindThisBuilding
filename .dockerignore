@@ -1,6 +1,7 @@
 **
 !backend/app/*.py
 !backend/app/reference/*.py
+!backend/app/reference/facade/*.py
 !backend/requirements*.txt
 !backend/alembic.ini
 !backend/migrations/**/*.py

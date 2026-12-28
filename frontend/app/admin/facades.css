@@ -1,0 +1,304 @@
+/* Use the same components and typography as the map and catalog. */
+.facade-grid {
+  display: grid;
+  grid-template-columns: 295px minmax(0, 1fr);
+  align-items: start;
+  gap: 22px;
+}
+.facade-grid aside,
+.facade-auth,
+.facade-details,
+.facade-delivery {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.facade-page {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.facade-refresh,
+.facade-refresh span,
+.facade-notice,
+.facade-guide,
+.facade-site button > small,
+.facade-tags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.facade-refresh {
+  gap: 16px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--note);
+}
+.facade-refresh svg,
+.facade-site button svg,
+.facade-notice svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+.facade-refresh button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--accent);
+}
+.facade-refresh button:hover {
+  background: var(--mint);
+}
+.facade-guide,
+.admin-shell .facade-notice {
+  background: var(--mint);
+  border-radius: 10px;
+  padding: 12px 15px;
+  margin: 0 22px 18px;
+  color: var(--accent);
+}
+.admin-shell .facade-notice {
+  margin: 0 0 16px;
+}
+.facade-guide svg {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+}
+.facade-page .facade-guide p {
+  font-size: 13px;
+  color: #285b4e;
+}
+.facade-list > .padded > p {
+  max-width: 60ch;
+  margin-top: 8px;
+}
+.facade-list > .padded .facade-guide {
+  margin: 18px 0 22px;
+}
+.facade-areas {
+  margin: 16px -10px 12px;
+}
+.facade-areas button,
+.facade-summary div {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  gap: 6px;
+}
+.facade-areas button {
+  border-radius: 8px;
+  padding: 12px 10px;
+  font-weight: 540;
+}
+.facade-areas b {
+  color: var(--note);
+  font-weight: 510;
+  white-space: nowrap;
+}
+.facade-areas button:hover {
+  background: #f5f8f7;
+}
+.facade-areas button[aria-pressed="true"],
+.facade-areas button[aria-pressed="true"] b {
+  color: var(--accent);
+  background: var(--mint);
+  font-weight: 680;
+}
+.facade-summary {
+  border-top: 1px solid var(--line);
+  padding-top: 15px;
+}
+.facade-summary summary {
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--accent);
+}
+.facade-summary div {
+  padding-top: 9px;
+  color: var(--note);
+}
+.facade-cost strong {
+  display: block;
+  font-size: 25px;
+  margin: 12px 0 4px;
+  letter-spacing: -0.04em;
+}
+.facade-cost p {
+  font-size: 13px;
+}
+.admin-shell .facade-page .catalog-search {
+  margin: 0 22px 16px;
+  padding: 3px 14px;
+}
+.facade-count,
+.facade-tags span,
+.facade-site button > span {
+  border-radius: 7px;
+  padding: 5px 9px;
+  font-size: 12px;
+  font-weight: 550;
+  width: fit-content;
+  background: #f3f6f6;
+  color: #455c67;
+}
+.facade-site {
+  border-top: 1px solid var(--line);
+}
+.facade-site > button {
+  text-align: left;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 135px 60px 18px;
+  align-items: center;
+  width: 100%;
+  gap: 12px;
+  padding: 18px 22px;
+  font-size: 14px;
+}
+.facade-site > button[aria-expanded="true"],
+.facade-site > button:hover {
+  background: #f7fbf9;
+}
+.facade-site > button b {
+  display: block;
+  margin-bottom: 3px;
+}
+.facade-site > button > span,
+.facade-tags span {
+  color: #875016;
+  background: #fff5e3;
+}
+.facade-site > button > svg {
+  color: var(--note);
+}
+.facade-site > button .checked {
+  color: var(--accent);
+  background: var(--mint);
+}
+.facade-details {
+  background: #f7fbf9;
+  padding: 2px 22px 24px;
+}
+.facade-details .admin-flex,
+.facade-tags,
+.facade-list .card-title {
+  flex-wrap: wrap;
+}
+.facade-tags:empty {
+  display: none;
+}
+.facade-delivery {
+  background: #fff;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.facade-delivery .text-link,
+.facade-auth button {
+  justify-self: start;
+}
+.facade-auth {
+  max-width: 545px;
+}
+.facade-list label {
+  font-weight: 550;
+  font-size: 13px;
+  color: #314952;
+}
+.facade-list label input[type="password"] {
+  display: block;
+  width: 100%;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 8px 10px;
+  margin-top: 6px;
+}
+.facade-auth .facade-consent {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+  font-weight: 450;
+  line-height: 1.6;
+}
+.facade-consent input {
+  accent-color: var(--accent);
+  width: 17px;
+  height: 17px;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+.facade-photo {
+  display: block;
+  width: 100%;
+  max-height: 72vh;
+  object-fit: contain;
+  border-radius: 10px;
+  background: #f1f4f4;
+}
+@media (max-width: 980px) {
+  .facade-grid {
+    grid-template-columns: 245px minmax(0, 1fr);
+    gap: 15px;
+  }
+  .facade-site > button {
+    grid-template-columns: minmax(0, 1fr) auto 18px;
+    gap: 8px;
+  }
+  .facade-site > button > div {
+    grid-column: 1/3;
+  }
+  .facade-site > button > svg {
+    grid-column: 3;
+    grid-row: 1/3;
+  }
+  .facade-areas button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .facade-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .facade-grid aside {
+    display: contents;
+  }
+  .facade-cost {
+    grid-row: 3;
+  }
+  .facade-areas {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 10px -6px;
+    gap: 3px;
+  }
+  .facade-areas button {
+    text-align: left;
+    padding: 10px 6px;
+  }
+  .admin-shell .facade-page .catalog-search,
+  .facade-guide {
+    margin: 0 15px 14px;
+  }
+  .facade-site > button {
+    padding: 15px;
+  }
+  .facade-details {
+    padding: 0 15px 18px;
+  }
+  .facade-auth button {
+    width: 100%;
+  }
+}
+@media (max-width: 360px) {
+  .facade-areas {
+    grid-template-columns: 1fr;
+  }
+}

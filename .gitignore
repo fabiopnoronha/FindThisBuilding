@@ -15,3 +15,12 @@ storage/
 playwright-report/
 
 evaluation/private/
+
+# Private acquisition deliveries, proof files and locked evaluation runs
+**/private/
+**/facade-deliveries/
+private_plan.json
+*.npz
+*.npy
+*.safetensors
+*.pth

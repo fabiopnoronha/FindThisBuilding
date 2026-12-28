@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   Building2,
+  Camera,
   ChartNoAxesColumn,
   BookOpenCheck,
   ScanSearch,
@@ -25,12 +26,14 @@ import {
 import { Directory, Loading, Queue, ErrorNote, Visual } from "./Controls";
 import Detail from "./Detail";
 import Coverage from "./Coverage";
+import Facades from "./Facades";
 import "./review.css";
 
 const tabs = [
   { label: "Cobertura", icon: ChartNoAxesColumn, key: "cobertura" },
   { label: "Edifícios", icon: Building2, key: "edificios" },
   { label: "Revisão", icon: BookOpenCheck, key: "revisao" },
+  { label: "Fachadas", icon: Camera, key: "fachadas" },
   { label: "Busca visual", icon: ScanSearch, key: "busca" },
 ];
 function Brand() {
@@ -286,6 +289,8 @@ export default function Admin() {
               <Directory filter={controls} open={open} />
             ) : tab === "revisao" ? (
               <Queue stats={stats} open={open} />
+            ) : tab === "fachadas" ? (
+              <Facades open={open} />
             ) : tab === "busca" ? (
               <Visual filter={controls} open={open} />
             ) : (
