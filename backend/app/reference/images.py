@@ -128,6 +128,8 @@ def decode(blob):
     if media.signature(blob) != "image":
         raise ValueError("Expected a single still image")
     with PILImage.open(io.BytesIO(blob)) as photo:
+        if photo.width * photo.height > 40_000_000 or max(photo.size) > 20000:
+            raise ValueError("Oversized photo")
         if getattr(photo, "n_frames", 1) != 1:
             raise ValueError("Animated images require frame selection")
         image = ImageOps.exif_transpose(photo).convert("RGB")
@@ -251,7 +253,9 @@ def find_family(db, bid, thumb, phash, store):
     return None
 
 
-def add_image(db, bid, blob, photo: Photo, *, run=None, store=None, ortho_tiles=None):
+def add_image(
+    db, bid, blob, photo: Photo, *, run=None, store=None, ortho_tiles=None, managed=None
+):
     """A user submission always starts in review. Only a pinned orthophoto can be georeferenced."""
     building = db.get(Building, bid)
     if not building or building.status == "merged":
@@ -271,7 +275,16 @@ def add_image(db, bid, blob, photo: Photo, *, run=None, store=None, ortho_tiles=
     )
     store = store or objects()
     sha = hashlib.sha256(blob).hexdigest()
-    fingerprint = digest([sha, photo.model_dump(), ortho_tiles])
+    if managed is None and db.scalar(
+        select(s.FacadeItem.id).where(
+            s.FacadeItem.sha256 == sha,
+            s.FacadeItem.status.not_in(("blocked", "failed")),
+        )
+    ):
+        raise ValueError("Managed original requires its own approved acquisition")
+    fingerprint = digest(
+        [sha, photo.model_dump(), ortho_tiles] + ([managed.item_id] if managed else [])
+    )
     iid = stable("image", bid, photo.source_id, fingerprint)
     if db.get(s.Image, iid):
         return iid, False
@@ -280,6 +293,8 @@ def add_image(db, bid, blob, photo: Photo, *, run=None, store=None, ortho_tiles=
     if db.get(s.SourceRecord, stable("photo-record", iid)):
         raise ValueError("Withdrawn submission. Obtain a new, documented grant")
     current = db.scalar(select(s.ImageAsset).where(s.ImageAsset.sha256 == sha))
+    if current and managed:
+        raise ValueError("duplicate_original")
     if current:
         # An existing object must never silently bypass the new contributor's redactions.
         attrs = prepare(blob, photo)
@@ -288,8 +303,22 @@ def add_image(db, bid, blob, photo: Photo, *, run=None, store=None, ortho_tiles=
         asset = current
         visual = attrs[-1]
     else:
-        meta, model, thumb, visual = prepare(blob, photo)
-        family_id = find_family(db, bid, thumb, meta["phash"], store)
+        if managed:
+            meta, model, thumb, visual = managed.prepared
+            visual = {**visual, "facade_item": managed.item_id}
+            family_id = managed.family_id
+        else:
+            meta, model, thumb, visual = prepare(blob, photo)
+            family_id = find_family(db, bid, thumb, meta["phash"], store)
+            if family_id and db.scalar(
+                select(s.FacadeItem.id)
+                .join(s.Image, s.Image.id == s.FacadeItem.image_id)
+                .join(s.ImageAsset)
+                .where(s.ImageAsset.family_id == family_id)
+            ):
+                raise ValueError(
+                    "Use the reviewed acquisition workflow for related copies"
+                )
         if not family_id:
             family_id = stable("family", sha)
             if not db.get(s.ImageFamily, family_id):
@@ -303,9 +332,13 @@ def add_image(db, bid, blob, photo: Photo, *, run=None, store=None, ortho_tiles=
             id=stable("asset", sha),
             sha256=sha,
             family_id=family_id,
-            original=store.put("original", blob),
-            model_image=store.put("model", model),
-            thumbnail=store.put("thumbnail", thumb),
+            original=managed.keys["original"]
+            if managed
+            else store.put("original", blob),
+            model_image=managed.keys["model"] if managed else store.put("model", model),
+            thumbnail=managed.keys["thumbnail"]
+            if managed
+            else store.put("thumbnail", thumb),
             embedding_status="pending"
             if photo.rights.machine_learning
             else "restricted",
@@ -367,7 +400,7 @@ def add_image(db, bid, blob, photo: Photo, *, run=None, store=None, ortho_tiles=
         **photo.model_dump(exclude={"detect_faces", "masks"}),
     )
     db.add(image)
-    if status == "pending":
+    if status == "pending" and not managed:
         db.add(
             s.Review(
                 **create_review(

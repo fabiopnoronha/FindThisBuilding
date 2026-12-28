@@ -1,6 +1,7 @@
 """Wikimedia Commons discovery. Proximity is only a lead, never an image association."""
 
 import os
+from email.utils import parsedate_to_datetime
 import ssl
 import time
 from urllib.parse import urlsplit
@@ -54,7 +55,7 @@ def metadata(page):
 
 
 class Commons:
-    def __init__(self, contact=None, transport=None):
+    def __init__(self, contact=None, transport=None, *, max_requests=30, deadline=None):
         contact = contact or os.getenv("WIKIMEDIA_CONTACT", "")
         if (
             not contact
@@ -66,7 +67,32 @@ class Commons:
             )
         self.contact = contact
         self.transport = transport
-        self.last = 0.0
+        self.remaining = max_requests
+        self.deadline = deadline or time.monotonic() + 120
+        self.continuation = {}
+
+    def pace(self, delay=0):
+        """The shared database serializes callers. No network I/O while holding the lock."""
+        from .facade.policy import lock
+
+        with Session.begin() as db:
+            source, grant = current_grant(db, "commons")
+            if not grant.external_links:
+                raise ValueError("source_disabled")
+            slot = lock(db, "commons")
+            start = max(time.time(), slot.value)
+            if delay:
+                slot.value = max(start, time.time() + delay)
+                return
+            wait = max(0, start - time.time())
+            if time.monotonic() + wait >= self.deadline:
+                raise TimeoutError("Commons cooldown")
+            rate = min(1.0, float(source.limits.get("downloads_per_second", 1)))
+            if rate <= 0:
+                raise ValueError("source_disabled")
+            slot.value = start + 1 / rate
+        if wait:
+            time.sleep(wait)
 
     def get(self, url, params=None):
         if url != ENDPOINT and (
@@ -74,22 +100,38 @@ class Commons:
             or not urlsplit(url).path.startswith("/wikipedia/commons/")
         ):
             raise ValueError("Invalid Commons resource")
-        elapsed = time.monotonic() - self.last
-        if elapsed < 1:
-            time.sleep(1 - elapsed)
-        self.last = time.monotonic()
+        if self.remaining <= 0:
+            raise TimeoutError("Commons request limit")
+        self.remaining -= 1
+        self.pace()
         with httpx.Client(
             verify=ssl.create_default_context(),
-            timeout=25,
+            timeout=max(0.1, min(25, self.deadline - time.monotonic())),
             follow_redirects=False,
             headers={"User-Agent": "FindThisBuilding/1.0 (" + self.contact + ")"},
             transport=self.transport,
         ) as client:
             with client.stream("GET", url, params=params) as response:
+                if (
+                    response.status_code in (429, 503)
+                    or "Retry-After" in response.headers
+                ):
+                    value = response.headers.get("Retry-After", "60")
+                    try:
+                        delay = (
+                            int(value)
+                            if value.isdecimal()
+                            else parsedate_to_datetime(value).timestamp() - time.time()
+                        )
+                    except (ValueError, OverflowError, TypeError):
+                        delay = 60
+                    self.pace(max(1, delay))
                 response.raise_for_status()
                 limit = 2_000_000 if url == ENDPOINT else MAX_BYTES
                 data = bytearray()
-                for chunk in response.iter_bytes():
+                for chunk in response.iter_bytes(chunk_size=65536):
+                    if time.monotonic() >= self.deadline:
+                        raise TimeoutError("Commons deadline")
                     data.extend(chunk)
                     if len(data) > limit:
                         raise ValueError("Oversize response")
@@ -113,7 +155,16 @@ class Commons:
             )
         )
         if data.get("error"):
+            if data["error"].get("code") == "maxlag":
+                self.pace(60)
             raise ValueError("Commons could not complete the query")
+        self.continuation = {
+            k: v
+            for k, v in data.get("continue", {}).items()
+            if k in ("continue", "ggscontinue", "iicontinue")
+            and isinstance(v, (int, str))
+            and len(str(v)) <= 500
+        }
         return [
             item
             for page in data.get("query", {}).get("pages", [])
@@ -172,6 +223,29 @@ class Commons:
                 )
             )
         return leads
+
+    def reviewed_bytes(self, page_id, photo, license_url, authorize):
+        """Check the current file page, credit and reviewed grant before reading pixels."""
+        authorize()
+        results = self.query(pageids=int(page_id))
+        if len(results) != 1:
+            raise ValueError("license_drift")
+        meta = results[0]
+        if not (
+            meta["page_id"] == page_id
+            and meta["license"].lower() in PERMITTED
+            and meta["license"] == photo.rights.license
+            and meta["credit"]
+            and meta["credit"] == photo.rights.credit
+            and meta["page_url"] == photo.page_url
+            and meta["original_url"] == photo.original_url
+            and meta["license_url"] == license_url
+            and urlsplit(license_url).hostname
+            in ("creativecommons.org", "www.creativecommons.org")
+        ):
+            raise ValueError("license_drift")
+        authorize()
+        return self.get(photo.original_url)
 
     def acquire(self, bid, page_id, photo: Photo):
         from .registry import permit_image

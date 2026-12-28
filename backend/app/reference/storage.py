@@ -9,7 +9,7 @@ from pathlib import Path
 
 from ..config import STORE
 
-KEY = re.compile(r"(original|thumbnail|model|orthophoto)/([0-9a-f]{64})\Z")
+KEY = re.compile(r"(?:sealed/)?(original|thumbnail|model|orthophoto)/([0-9a-f]{64})\Z")
 
 
 class ObjectStore:
@@ -55,19 +55,23 @@ class ObjectStore:
                     Path(fp.name).unlink(missing_ok=True)
         return key
 
-    def get(self, key):
+    def get(self, key, *, limit=None):
         path = self.path(key)
         if self.bucket:
             body = self.client.get_object(Bucket=self.bucket, Key="reference/" + key)[
                 "Body"
             ]
             try:
-                blob = body.read()
+                blob = body.read(limit + 1) if limit else body.read()
             finally:
                 body.close()
         else:
+            if limit and path.stat().st_size > limit:
+                raise ValueError("Oversize object")
             blob = path.read_bytes()
-        if key.split("/")[1] != hashlib.sha256(blob).hexdigest():
+        if limit and len(blob) > limit:
+            raise ValueError("Oversize object")
+        if key.rsplit("/", 1)[1] != hashlib.sha256(blob).hexdigest():
             raise ValueError("Stored object failed integrity check")
         return blob
 

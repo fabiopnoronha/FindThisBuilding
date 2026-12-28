@@ -313,6 +313,11 @@ class Research:
                 self.s["_visual"][match["id"]] = max(
                     self.s["_visual"].get(match["id"], 0), 0.65
                 )
+                self.s["_reference_support"] = {
+                    "model": result["model"],
+                    "building_id": match["id"],
+                    "images": [item["id"] for item in match["support"]],
+                }
                 self.s["reference_match"] = {
                     "building_id": match["id"],
                     "visual_similarity": match["visual_similarity"],

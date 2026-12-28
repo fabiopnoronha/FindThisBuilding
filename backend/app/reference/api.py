@@ -43,6 +43,7 @@ from .catalog import (
 )
 from .exports import FORMATS, Format, street_export
 from .geography import REFERENCE_DATA
+from .facade.api import router as facade_router
 from .images import PERSPECTIVES, Photo, add_image
 from .integration import refresh
 from .normalize import street_key
@@ -529,6 +530,8 @@ def detail(bid: str):
                 .where(s.Image.building_id.in_(ids))
                 .order_by(s.Image.created_at.desc())
             )
+            if not (im.visual_attributes or {}).get("facade_item")
+            or access.permits(im, "display")
         ]
         evidence = [
             dict(
@@ -762,4 +765,5 @@ def visual(
         raise HTTPException(422, "Envie fotos válidas e revise os filtros.")
 
 
+private.include_router(facade_router)
 router.include_router(private)

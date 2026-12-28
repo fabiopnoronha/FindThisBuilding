@@ -39,7 +39,9 @@ def inspect_catalog(db, verify_objects=False):
                 tiles.add("orthophoto/" + str(tile.get("sha256", "")))
 
     def check_key(kind, key, size=None):
-        if not KEY.fullmatch(key) or not key.startswith(kind + "/"):
+        if not KEY.fullmatch(key) or not key.removeprefix("sealed/").startswith(
+            kind + "/"
+        ):
             faults["invalid_object_key"] += 1
             return
         if verify_objects:
@@ -58,7 +60,7 @@ def inspect_catalog(db, verify_objects=False):
         if asset.id not in retained:
             counts["assets_without_grant"] += 1
             continue
-        if asset.original != "original/" + asset.sha256:
+        if asset.original.removeprefix("sealed/") != "original/" + asset.sha256:
             faults["inconsistent_hash"] += 1
         check_key("original", asset.original, asset.size_bytes)
         check_key("model", asset.model_image)
@@ -97,6 +99,28 @@ def inspect_catalog(db, verify_objects=False):
     counts["eligible"] = len(eligible)
     counts["indexed"] = len(indexed)
     counts["awaiting_index"] = len(eligible - indexed)
+    counts["pending_cleanup"] = len(list(db.scalars(select(s.ObjectCleanup.id))))
+    for entry in db.scalars(
+        select(s.FacadeItem).where(s.FacadeItem.image_id.is_not(None))
+    ):
+        im = db.get(s.Image, entry.image_id)
+        batch = db.get(s.FacadeBatch, entry.batch_id)
+        asset = db.get(s.ImageAsset, im.asset_id)
+        if (
+            (im.visual_attributes or {}).get("facade_item") != entry.id
+            or im.record_id != entry.record_id
+            or asset.sha256 != entry.sha256
+            or im.building_id != entry.building_id
+            or any(
+                k.startswith("sealed/") != batch.sealed
+                for k in (asset.original, asset.model_image, asset.thumbnail)
+            )
+        ):
+            faults["invalid_facade_binding"] += 1
+        if batch.sealed and entry.status == "accepted":
+            counts["evaluation_only"] += 1
+        if batch.sealed and im.asset_id in indexed:
+            faults["sealed_reference_in_live_index"] += 1
     return {
         "ok": not faults,
         "verified_objects": verify_objects,

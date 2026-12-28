@@ -250,7 +250,7 @@ async def load(id: str, request: Request):
         row = db.get(Case, id)
         if row is None or row.owner != request.state.owner:
             raise HTTPException(404, "Investigação não encontrada.")
-        return row.payload
+        return integration.without_stale_visual(db, row.payload)
 
 
 async def editable(id: str, request: Request):
@@ -336,7 +336,9 @@ async def history(request: Request):
                 investigation_id=r.id,
                 date=r.payload["date"],
                 status=r.payload["status"],
-                title=(r.payload.get("result") or {}).get("building_name")
+                title=(
+                    integration.without_stale_visual(db, r.payload).get("result") or {}
+                ).get("building_name")
                 or r.payload["text"][:65]
                 or "Pesquisa por pistas",
             )

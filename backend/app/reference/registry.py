@@ -184,6 +184,7 @@ class Access:
     def __init__(self, db):
         import os
 
+        self.db = db
         self.grants = {}
         self.latest = {}
         for grant in db.scalars(select(Permission).order_by(Permission.version)):
@@ -196,10 +197,23 @@ class Access:
         )
 
     def permits(self, image, action):
-        return all(
-            allowed(image, g, action, self.commercial)
+        item_id = (image.visual_attributes or {}).get("facade_item")
+        base = {
+            "evaluation": "machine_learning",
+            "catalog": "store_image",
+            "review": "display",
+        }.get(action, action)
+        if not item_id and action in ("review", "evaluation"):
+            return False
+        granted = all(
+            allowed(image, g, base, self.commercial or bool(item_id))
             for g in (
                 self.grants.get(image.permission_id),
                 self.latest.get(image.source_id),
             )
         )
+        if not item_id or not granted:
+            return granted
+        from .facade.policy import controlled
+
+        return controlled(self, image, item_id, action)

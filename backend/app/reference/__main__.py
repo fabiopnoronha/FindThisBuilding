@@ -110,7 +110,12 @@ def run():
         "revoke", help="Stop serving and using a source's images"
     )
     revoke.add_argument("source")
+    from .facade import cli
+
+    cli.commands(commands)
     args = parser.parse_args()
+    if args.command.startswith("facade-"):
+        return cli.execute(args, parser)
     if args.command == "seed":
         return seed_pilot(args.force)
     if args.command == "import":

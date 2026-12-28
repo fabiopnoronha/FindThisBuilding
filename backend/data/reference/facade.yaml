@@ -1,0 +1,13 @@
+# Acquisition lots, in order. Only the first lot is activated by default.
+scope: br-sp-3550308
+archive_views: 2
+field_views: 3
+center_m: 50
+parcel_gap_m: 10
+max_camera_m: 180
+areas:
+  Cerqueira César: [4, 4, 8, 20]
+  Itaim Bibi: [7, 7, 17, 39]
+  Jardim América: [1, 0, 0, 0]
+  Jardim Paulista: [8, 8, 21, 48]
+  Vila Nova Conceição: [5, 6, 14, 33]

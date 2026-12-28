@@ -81,10 +81,10 @@ def aggregate(scores, hits):
                 perspective=im.perspective,
                 similarity=round(score, 6),
                 source=im.source_id,
-                url=im.page_url or im.original_url,
+                url=(im.page_url or im.original_url) if display else None,
                 display=display,
-                credit=im.credit,
-                license=im.license,
+                credit=im.credit if display else None,
+                license=im.license if display else None,
                 verification_status=im.status,
             )
         )

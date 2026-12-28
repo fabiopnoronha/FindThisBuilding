@@ -411,12 +411,17 @@ def other(db, b, body):
     return target
 
 
-def image_action(db, b, body, actor):
+def image_action(db, b, body, actor, controlled_id=None):
     image = db.get(s.Image, body.image_id)
     if not image or image.building_id != b.id:
         raise ValueError("Unknown photograph")
+    controlled = (image.visual_attributes or {}).get("facade_item")
+    if controlled and controlled != controlled_id:
+        raise ValueError("Use the controlled acquisition review")
     previous = {"status": image.status, "category": image.category, "building_id": b.id}
-    if body.action != "reject_image" and not Access(db).permits(image, "display"):
+    if body.action != "reject_image" and not Access(db).permits(
+        image, "review" if controlled else "display"
+    ):
         raise ValueError("Cannot review an inaccessible image")
     if body.action == "recategorize":
         permitted = db.get(s.Source, image.source_id).limits.get("categories")
@@ -498,7 +503,7 @@ def redirect(db, b, body, actor):
     )
 
 
-def apply(db, b, body, actor):
+def apply(db, b, body, actor, *, controlled_id=None):
     if b.revision != body.revision:
         raise StaleDataError()
     if b.status == "merged":
@@ -578,7 +583,7 @@ def apply(db, b, body, actor):
     elif body.action in ("merge", "split"):
         redirect(db, b, body, actor)
     else:
-        previous, new = image_action(db, b, body, actor)
+        previous, new = image_action(db, b, body, actor, controlled_id)
         before["image"] = previous
         after["image"] = new
     if b.status == "conflicting" and not any("conflict" in f for f in flags):
@@ -598,6 +603,19 @@ def apply(db, b, body, actor):
         if flags
         else "complete"
     )
+    if body.action in {
+        "correct",
+        "verify",
+        "merge",
+        "split",
+        "add_entrance",
+        "add_evidence",
+    }:
+        from .facade.review import invalidate
+
+        invalidate(db, b.id)
+        if body.action in {"merge", "split"}:
+            invalidate(db, body.target_id)
     b.updated_at = time.time()
     after.update(status=b.status, facts=b.payload)
     db.add(

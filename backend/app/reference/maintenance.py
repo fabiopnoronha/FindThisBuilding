@@ -7,8 +7,9 @@ from sqlalchemy import delete, select
 
 from ..db import Session
 from . import schema as s
-from .registry import ORTHOPHOTO_MANIFESTS, Access, current_grant, valid_grant
+from .registry import ORTHOPHOTO_MANIFESTS, Access, current_grant, valid_grant, digest
 from .storage import objects
+from .facade.policy import lock
 
 
 def revoke(code):
@@ -25,6 +26,15 @@ def purge(apply=False):
     keys = set()
     keep = set()
     with Session.begin() as db:
+        if apply:
+            lock(db, "acquisition")
+        keys.update(db.scalars(select(s.ObjectCleanup.key)))
+        if db.scalar(
+            select(s.FacadeItem.id).where(
+                s.FacadeItem.status == "processing", s.FacadeItem.next_try > time.time()
+            )
+        ):
+            raise ValueError("Finish active intake before cleanup")
         access = Access(db)
         retained = set()
         ml = set()
@@ -50,6 +60,20 @@ def purge(apply=False):
                         before={"image_id": im.id, "record": im.record_id},
                     )
                 )
+                item_id = (im.visual_attributes or {}).get("facade_item")
+                if item_id:
+                    item = db.get(s.FacadeItem, item_id)
+                    item.status = "purged"
+                    item.provenance = {}
+                    item.checks = {}
+                    item.schedule = {}
+                    task = db.scalar(
+                        select(s.Review).where(
+                            s.Review.signature == digest(["facade", item_id])
+                        )
+                    )
+                    if task:
+                        task.status = "withdrawn"
                 db.delete(im)
         if apply and removed:
             for task in db.scalars(
@@ -82,7 +106,25 @@ def purge(apply=False):
                 "orthophoto/" + v["sha256"]
                 for v in json.loads((REFERENCE_DATA / manifest).read_text()).values()
             )
+        if apply:
+            from .facade.intake import reserve_keys, forget_keys
+
+            reserve_keys(db, keys - keep)
+            forget_keys(db, keep)
     if apply:
         for key in keys - keep:
-            objects().delete(key)
+            try:
+                objects().delete(key)
+            except Exception:
+                # Object providers have different transient errors. Persist no vendor response.
+                counts["retry_objects"] += 1
+                with Session.begin() as db:
+                    job = db.scalar(
+                        select(s.ObjectCleanup).where(s.ObjectCleanup.key == key)
+                    )
+                    if job:
+                        job.attempts += 1
+            else:
+                with Session.begin() as db:
+                    forget_keys(db, [key])
     return {"applied": apply, **counts, "objects": len(keys - keep)}

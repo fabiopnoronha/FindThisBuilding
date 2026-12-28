@@ -117,3 +117,47 @@ def visual_candidates(state, folder, limit):
         return search(
             db, [(folder / m["key"]).read_bytes() for m in items], query_groups=groups
         )
+
+
+def without_stale_visual(db, state):
+    """Never return or reuse a prior visual result after its support is withdrawn."""
+    support = state.get("_reference_support")
+    if not support:
+        return state
+    from .registry import Access
+    from .vision import active_model
+
+    access = Access(db)
+    active = active_model(db)
+    if active and active.id == support["model"]:
+        for iid in support["images"]:
+            image = db.get(s.Image, iid)
+            if (
+                not image
+                or image.status != "approved"
+                or not access.permits(image, "machine_learning")
+            ):
+                break
+            if not db.scalar(
+                select(s.Embedding.id).where(
+                    s.Embedding.asset_id == image.asset_id,
+                    s.Embedding.model_id == active.id,
+                )
+            ):
+                break
+        else:
+            return state
+    clean = {**state}
+    clean.pop("_reference_support", None)
+    clean.pop("reference_match", None)
+    clean["_visual"] = {
+        k: v for k, v in state.get("_visual", {}).items() if k != support["building_id"]
+    }
+    clean["result"] = None
+    clean["candidates"] = []
+    clean["confirmed"] = None
+    clean["warnings"] = [
+        *state.get("warnings", []),
+        "Uma imagem de referência mudou. Refaça a busca para atualizar o resultado.",
+    ]
+    return clean

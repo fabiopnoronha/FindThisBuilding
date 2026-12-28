@@ -123,7 +123,7 @@ def image_info(db, category=None):
     if category:
         query = query.where(s.Image.category == category)
     for im, family in db.execute(query.order_by(s.Image.created_at)):
-        if not access.permits(im, "store_image"):
+        if not access.permits(im, "catalog"):
             continue
         target = redirects.get(im.building_id, im.building_id)
         images[target].setdefault(family, im)
