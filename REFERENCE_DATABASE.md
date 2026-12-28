@@ -103,6 +103,12 @@ This fictitious input illustrates the schema. Keep it out of the live catalog.
 Include historical names, commercial names, prior streets, separated entrances and tower names as explicit fields. A `link_to` must refer to a known building. Limit imports to public building-level information. Never import appraisals, unit lists, household or owner details. Third-party importers cannot assign a verified status. Use **Revisão** to correct the primary address, resolve conflicts, merge duplicate identities or split a previous merge. Every operation requires a reason and current revision. An earlier source is retained with a reversible canonical redirect. Manually locked values outrank subsequent imports.
 
 
+## Controlled façade acquisition
+
+Follow the [operator guide](docs/reference/facade-pilot.md) for any new pilot delivery. The `Fachadas` tab and `python -m app.reference facade-plan` preview the same worklist. Migration `004` attaches opaque, version-bound tasks, acquisition contracts, batches, per-file authority, decision history and a cleanup queue to the existing tables. Existing building UUIDs, references and more general category coverage goals remain intact. The five-photo goal applies only to licensed, independent, accepted main façade originals.
+
+The [offline evaluator](evaluation/facade/README.md) uses sealed derivatives with explicit evaluation permission. The standard index and galleries exclude these files. The operator must use the controlled withdrawal and cleanup process before any rollback. Use the legacy commands below for unrelated data only.
+
 ## Authorized image workflow
 
 The first release contains checksums and source URLs in Git. The optional `orthophotos` command gets the imagery and puts it in private storage. The two published extracts are independently resumable.
@@ -166,4 +172,4 @@ Queries compare exact cosine similarity with FAISS IndexFlatIP or the NumPy fall
 - Back up the relational database, authorization records, source manifests and object storage together. Restore to an isolated location, run migrations, then `python -m app.reference audit --objects`. The audit reads licensed objects, checks hashes and byte lengths, validates encoder signatures and vector norms, and runs SQLite integrity checks. It exits nonzero on integrity failures. Without `--objects` it avoids storage downloads. Inspect pending cleanup and indexing counts separately.
 - `python -m app.reference revoke SOURCE_ID` withdraws a whole source. It immediately blocks future use under that grant. Reject an individual photograph from its building page. Preview cleanup with `python -m app.reference purge`. After checking the report, use `--apply` to remove withdrawn records, unneeded embeddings and unshared objects. Keep the audit trail. Include caches, old object versions and backups in the same retention policy. Regularly run cleanup under your operational policy.
 - A rejected or expired submission requires a new grant before re-import. Set `REFERENCE_COMMERCIAL=true` where commercial rights are required. Enforce a separate review of the upstream agreement for new data releases. Changes to source YAML do not renew a revoked grant in an existing database.
-- The operator API uses one shared reviewer credential. The log distinguishes browser and API decisions. Deploy behind individual authentication and an audited access gateway if reviewer identity is required.
+- The general catalog still uses one shared reviewer credential. Controlled façade decisions additionally require a server-registered, individual key. Use an audited access gateway for deployment and secure the operator host separately.

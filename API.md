@@ -93,3 +93,18 @@ Supply one group per file and reuse a group for frames from one recording. The s
 Send a review decision such as `{"revision":3,"action":"correct","fields":{"number":"21A"},"reason":"Confirmed on the documented entrance plaque"}` only after reading that revision. A 409 requires a reload. Valid actions also include `verify`, `add_evidence`, `add_entrance`, `link`, `resolve`, `merge`, `split`, `approve_image`, `reject_image`, `recategorize` and `move_image`. Supply `image_id` for image actions and both `target_id` and `target_revision` for two-building actions. Check OpenAPI for the full request models.
 
 The regular workspace route `POST /api/v1/investigations/{id}/contribute` accepts JSON with `consent: true`, `media_key` and a `metadata` photo object. It requires a confirmed, independently indexed building and a deliberately supplied original still. Only the new, permissioned copy enters the review queue. Reject it and purge unneeded assets to withdraw it. Ordinary confirmation never grants image rights.
+
+## Protected façade workflow
+
+All paths below are relative to `/api/v1/reference/facades` and require the normal reference session or `X-Reference-Token` and any application access boundary. Writes and redacted previews additionally require the matching personal `X-Facade-Key`. Never use that key as a URL parameter. Derive roles on the server. The API has no file path, arbitrary URL fetch, ordering or payment endpoint.
+
+| Method | Path | Additional authorization and semantics |
+| --- | --- | --- |
+| GET | `/coverage` | Counts by area, remaining slots, open tasks, budget and expansion readiness. A fresh catalog includes a read-only `trial_preview`. |
+| POST | `/plan` | Planner only. Prepare the first wave without external effects. Repeated calls retain existing task IDs. |
+| POST | `/sites/{site_id}/check` | Planner only. Send the current building `revision`, a meaningful `reason` and boolean `attested`. |
+| GET | `/items?task=…&offset=0&limit=50` | Private delivery summaries, review history and current revision. At most 100 per page. No raw schedules, private object paths or split labels. |
+| GET | `/items/{iid}/preview?role=privacy` | Use the applicable review role. The first preview is privacy-only. Identity and rights reviewers can inspect after privacy clearance. JPEG responses are private and non-cacheable. |
+| POST | `/items/{iid}/decision` | Submit `action`, `revision`, `building_revision`, inspected `derivative` SHA-256, `reason` and `attested`. Return the new status and revisions. |
+
+Use `privacy`, `identity`, `rights`, `distinct`, `duplicate` or `reject`. The last three require the identity role. A wrong personal credential returns 403. An inaccessible preview returns 404. A stale decision returns 409. Invalid evidence or reviewer separation returns 422. Refresh before a new decision. The general `/review` endpoint cannot approve these items. Use [the operator CLI](docs/reference/facade-pilot.md) for intake, stronger redactions, source policies, explicit withdrawal, cleanup and indexing. The [offline study](evaluation/facade/README.md) has no HTTP endpoints.

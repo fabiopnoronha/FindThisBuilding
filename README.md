@@ -10,6 +10,14 @@ The browser can combine multiple public links, media and optional clues in the s
 
 Docker applies migrations and seeds every street in the available sources for five project neighborhoods and their 250 m buffers. Set an independent, random `REFERENCE_ADMIN_TOKEN` of at least 24 characters in `.env` and open [the internal catalog](http://localhost:3000/admin). Open **Cobertura** to download the street catalog in JSON, CSV or GeoJSON. The optional vision build can index licensed photographs. See [the operator guide](REFERENCE_DATABASE.md), [data credits](backend/data/reference/NOTICE.md) and [pilot results](IMPLEMENTATION_STATUS.md). The catalog preserves alternate entrances, source evidence and human corrections. A building identity in the catalog and a match to a new advertisement have separate verification requirements.
 
+### First 25 façades
+
+Open [Fachadas](http://localhost:3000/admin?aba=fachadas) to simulate a five-neighborhood plan for 25 buildings and 125 independent exterior photos. The [operator guide](docs/reference/facade-pilot.md) covers entrance checks, licensed supplier deliveries, personal review credentials, budgets and withdrawal. The [offline CNN study](evaluation/facade/README.md) keeps evaluation images out of live search. A new installation includes no private assignment list or ground-level photos. Planning has no network requirement and cannot place orders.
+
+```sh
+docker compose exec -w /app/backend app python -m app.reference facade-plan
+```
+
 ## What works locally
 
 - A persistent building index that extends the original 876-address catalog with municipal and census evidence across five neighborhoods. Local maps use public roads, parcels and building outlines. The recorded coordinate precision varies by source.
@@ -38,6 +46,7 @@ Run the following checks from a second shell. Use a local disposable database an
 
 ```sh
 (cd backend && ../.venv/bin/python -m pytest -q)
+.venv/bin/python -m pytest -q evaluation/facade/tests
 (cd frontend && npx playwright install chromium && npm test)
 .venv/bin/python evaluation/run.py
 ```

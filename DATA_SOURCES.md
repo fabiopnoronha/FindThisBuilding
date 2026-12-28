@@ -70,3 +70,16 @@ The registry pins data releases and grants. The table records what the pilot act
 | User and licensed collections | Local manifests or deliberate single-photo contributions, private originals | Per submission, authenticated review, upload limits and grant expiry | Every purpose is separate. A license for display cannot enable machine learning or redistribution. |
 
 Geospatial and CPU vision jobs use local resources without a paid search request. Hosting, transfers, S3 access, Maps viewer calls and licensed collections can incur charges. Check [Google's price list](https://developers.google.com/maps/billing-and-pricing/pricing) and [S3 pricing](https://aws.amazon.com/s3/pricing/) before enabling them. Operator costs are outside the investigation's AI budget.
+
+## Façade pilot supply and rights
+
+The [pilot](docs/reference/facade-pilot.md) expects 50 approved archive originals and 75 contracted field photographs across the first 25 buildings. Expansion would require 500 and 750 respectively. These are targets, with no signed provider agreement, live supply commitment or price quote bundled. A planner may assume ML rights are included in the negotiated price. An operator must still document and authorize each use. A purchase, public link or HTTP response alone supplies no such evidence.
+
+| Channel | Implemented access | Permission and cost boundary |
+| --- | --- | --- |
+| `feed` and `operator` | Authorized, versioned JSON and local files or approved private objects | An independent per-asset rights schedule, territory, dates, attribution, contract proof and commercial scope are required. No procurement API. Reserve only reviewed BRL fees. |
+| Wikimedia Commons | Optional [geosearch](https://www.mediawiki.org/wiki/API:Geosearch) leads and [imageinfo](https://www.mediawiki.org/wiki/API:Imageinfo) checks, then explicit file approval | Configure a monitored contact, check [usage rules](https://www.mediawiki.org/wiki/API:Etiquette) and [each file license](https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia). No blanket clearance. Record credit and share-alike obligations. Mocked responses test paging and restrictions. No live coverage finding. |
+| Google Street View and Mapillary | Existing links or licensed official browser viewer as applicable | Remain reference-only. No dataset downloads, captures, annotations, hashes or CNN inputs. No relabeling restricted images as partner files. |
+| Developers, agents and condominiums | Rights-holder leads only | Negotiate a delivery separately. Prohibit scraped ads, customer investigations, screenshots and social media images in this collection. |
+
+The default acquisition allowance is zero. Agreements must cover actual original retention, redaction, review, embeddings, vector retention, evaluation or live matching and any storage processor. No fine-tuning or resale occurs. Rights intersect at acquisition and use. Changing a YAML row does not update a registered source. Append a reviewed version with `facade-policy`. Use a contract-level withdrawal for an affected vendor without disabling an entire delivery channel.

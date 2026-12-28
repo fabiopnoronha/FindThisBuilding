@@ -1,5 +1,43 @@
 # Implementation status
 
+## Façade pilot · 28 December 2026
+
+**25 sites planned, 0 of 125 licensed originals received, R$0 committed.** No order was placed. All 25 public entrances still need independent checks, including 11 sites with postal or boundary flags. The plan uses 4 sites in Cerqueira César, 7 in Itaim Bibi, 1 in Jardim América, 8 in Jardim Paulista and 5 in Vila Nova Conceição. This wave spans 20 linked geographic groups. No street received priority. The 351 aerial embeddings remain separate.
+
+On isolated copies of the December 27 catalog, the SQLite and PostgreSQL plans agreed. The planner held out 164 buffer-only identities and one overlapping assignment among the documentarily verified buildings. The expansion preview covered 250 sites in 193 groups with 98 flags. It reserves no money and makes no claim about availability. The current split has no blind observations in Jardim América. Keep the roster, supplier files, sign-offs and scores private.
+
+### Changes
+
+- Alembic `004` extends the current catalog without replacing building IDs. The [operator guide](docs/reference/facade-pilot.md) covers planning, controlled intake, independent review, cost limits, indexing, withdrawal, cleanup and restoration. The CLI and private [Fachadas](http://localhost:3000/admin?aba=fachadas) view share `backend/app/reference/facade`. A fresh installation shows a simulation until a planner activates a private list.
+- The [offline evaluation protocol](evaluation/facade/README.md) keeps the assignments, answers and gallery outside the app. The first wave uses 60 gallery images, 40 known and 10 absent primary probes, plus 15 stress images. The trial does not calibrate thresholds or measure blind accuracy. A full-volume rehearsal used generated geometric patterns in a disposable store, five supplier batches, real redaction and a frozen CPU ResNet-50 encoder. No patterns entered the catalog supplied to users.
+- The real work remaining is to check the entrances, reserve an independently controlled study, obtain written permission for each use and fund an approved supplier for 50 archive and 75 field photographs. The supplier takes the photos. Review provenance, independence, identity, privacy and rights before accepting them. No live supplier or paid API was used. The Commons and S3 checks use test doubles. Actual provider access, rights, yields, costs and identification accuracy remain unverified.
+
+### Run locally
+
+Copy `.env.example` to `.env` on a new installation and set a private `REFERENCE_ADMIN_TOKEN`. Leave `REFERENCE_FACADE_BUDGET_CENTS=0` and `REFERENCE_FACADE_NETWORK=0` for inspection. For controlled actions, configure individual role digests in `REFERENCE_FACADE_PRINCIPALS` and give each CLI operator a personal `FACADE_REVIEW_KEY` as described in the guide. Back up an existing catalog and object store before upgrading.
+
+```sh
+docker compose up --build -d --wait
+docker compose exec -w /app/backend app python -m app.reference facade-plan
+docker compose exec -w /app/backend app python -m app.reference audit --objects
+```
+
+### Local checks
+
+With the project environment active, follow the [test setup](README.md) for the browser server and disposable key. The separate full-volume check requires installed vision dependencies and the pinned local weights.
+
+```sh
+(cd backend && python -m pytest -q)
+python -m pytest -q evaluation/facade/tests
+(cd backend && python -m pytest -q tests/reference/full_pilot.py -s)
+npm --prefix frontend run build
+npm --prefix frontend test
+```
+
+All 117 backend tests and 23 offline evaluation tests passed, including 41 additional evaluation subtests. The optional full 125-image rehearsal passed separately. Ten desktop and mobile Playwright workflows passed, including the personal-key boundary. A separate browser check exercised privacy, identity and rights decisions on a masked synthetic image. The Python test client emits an upstream HTTPX deprecation warning.
+
+A populated SQLite copy survived `003 → 004 → 003 → 004`. A disposable PostgreSQL 16 / PostGIS 3.5 database passed downgrade to `001`, re-upgrade, schema checks, municipal seed and a 25-site dry run. The isolated object audit passed for 1,203 objects and 351 aerial vectors. Docker Compose validation, clean startup and the production frontend build passed. The cloud build needed a temporary BuildKit certificate mount for dependency installation. The certificate is outside the repository.
+
 ## Reference database v1
 
 The [reference module](REFERENCE_DATABASE.md) extends the existing database and investigator. The first clean import produced 3,268 candidate building records, 2,120 corroborated street and number pairs, 2,807 municipal parcels, 594 unambiguous inferred footprint associations, 750 normalized street keys and 2,743 road sections. Every available street is eligible. Of the building records, 2,184 are inside project boundaries and 1,084 are buffer-only. The 457 documentary verifications include 293 distinct buildings inside and 164 outside. None received human verification. The public street downloads cover all 750 normalized street keys and include 584 unnamed road sections in the JSON and GeoJSON network. They include no investigation media or user corrections.
